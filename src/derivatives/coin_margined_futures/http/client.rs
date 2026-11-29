@@ -27,14 +27,12 @@ use crate::{
 const COST_PING: Cost = Cost::weight(1);
 const COST_TIME: Cost = Cost::weight(1);
 const COST_EXCHANGE_INFO: Cost = Cost::weight(1);
-const COST_KLINES: Cost = Cost::weight(5);
 const COST_ACCOUNT: Cost = Cost::weight(5);
-const COST_NEW_ORDER: Cost = Cost::weight_and_orders(1, 1);
+/// New orders cost no IP weight, only order count.
+const COST_NEW_ORDER: Cost = Cost::weight_and_orders(0, 1);
 const COST_QUERY_ORDER: Cost = Cost::weight(1);
 const COST_CANCEL_ORDER: Cost = Cost::weight(1);
 const COST_CANCEL_ALL_OPEN_ORDERS: Cost = Cost::weight(1);
-const COST_ALL_ORDERS: Cost = Cost::weight(20);
-const COST_ACCOUNT_TRADE_LIST: Cost = Cost::weight(20);
 const COST_POSITION_INFORMATION: Cost = Cost::weight(1);
 const COST_CHANGE_LEVERAGE: Cost = Cost::weight(1);
 const COST_CHANGE_MARGIN_TYPE: Cost = Cost::weight(1);
@@ -43,34 +41,52 @@ const COST_GET_POSITION_MODE: Cost = Cost::weight(30);
 const COST_BALANCE: Cost = Cost::weight(1);
 const COST_LISTEN_KEY: Cost = Cost::weight(1);
 
-/// `GET /dapi/v1/openOrders` weight: 1 with `symbol`, 40 across the whole
-/// pair/account when omitted.
-/// `/ticker/price` and `/ticker/bookTicker`: 1 for one symbol, 2 otherwise
-/// (a pair or every symbol).
+/// `/ticker/price`: 1 for one symbol, 2 otherwise (a pair or every symbol).
 fn cost_ticker(has_symbol: bool) -> Cost {
     Cost::weight(if has_symbol { 1 } else { 2 })
 }
 
+/// `/ticker/bookTicker`: 2 for one symbol, 5 otherwise.
+fn cost_book_ticker(has_symbol: bool) -> Cost {
+    Cost::weight(if has_symbol { 2 } else { 5 })
+}
+
+/// `allOrders` and `userTrades`: 20 with `symbol`, 40 with `pair` (5 flat
+/// after the CM migration, per the specification).
+fn cost_symbol_or_pair(has_symbol: bool) -> Cost {
+    Cost::weight(if has_symbol { 20 } else { 40 })
+}
+
+/// Klines weight by `limit` (default 500): [1,100) = 1, [100,500) = 2,
+/// [500,1000] = 5, above 1000 = 10.
+fn cost_klines(limit: Option<u64>) -> Cost {
+    let weight = match limit.unwrap_or(500) {
+        0..=99 => 1,
+        100..=499 => 2,
+        500..=1000 => 5,
+        _ => 10,
+    };
+    Cost::weight(weight)
+}
+
+/// `GET /dapi/v1/openOrders` weight: 1 with `symbol`, 40 across the whole
+/// pair/account when omitted.
 fn cost_open_orders(symbol: &Option<String>) -> Cost {
     Cost::weight(if symbol.is_some() { 1 } else { 40 })
 }
 
-/// `GET /dapi/v1/premiumIndex` weight: 1 for a single `symbol`, 10 when
-/// scoped to a `pair` or queried for all symbols.
-fn cost_premium_index(symbol: &Option<String>) -> Cost {
-    Cost::weight(if symbol.is_some() { 1 } else { 10 })
-}
+/// `GET /dapi/v1/premiumIndex` weight: 10.
+const COST_PREMIUM_INDEX: Cost = Cost::weight(10);
 
 /// Depth-endpoint weight scales with the requested level count.
-/// Per /dapi/v1/depth docs: 5/10/20=2, 50=5, 100=10, 500=20, 1000=50.
+/// Per /dapi/v1/depth docs: 5/10/20/50=2, 100=5, 500=10, 1000=20.
 fn cost_depth(limit: Option<u64>) -> Cost {
     let limit = limit.unwrap_or(500);
     let weight = match limit {
-        0..=20 => 2,
-        21..=50 => 5,
-        51..=100 => 10,
-        101..=500 => 20,
-        _ => 50,
+        0..=50 => 2,
+        51..=100 => 5,
+        101..=500 => 10,
+        _ => 20,
     };
     Cost::weight(weight)
 }
@@ -132,7 +148,8 @@ impl PublicClient {
         &self,
         params: GetKlineListParams,
     ) -> Result<Response<Vec<Kline>>, Error> {
-        send_query(&self.http, Method::GET, Path::KLines, &params, COST_KLINES).await
+        let cost = cost_klines(params.limit);
+        send_query(&self.http, Method::GET, Path::KLines, &params, cost).await
     }
 
     /// Latest price for a symbol.
@@ -149,7 +166,7 @@ impl PublicClient {
         &self,
         params: GetSymbolOrderBookTickerParams,
     ) -> Result<Response<Vec<SymbolOrderBookTicker>>, Error> {
-        let cost = cost_ticker(params.has_symbol());
+        let cost = cost_book_ticker(params.has_symbol());
         send_query(
             &self.http,
             Method::GET,
@@ -166,7 +183,7 @@ impl PublicClient {
         &self,
         params: GetPremiumIndexParams,
     ) -> Result<Response<Vec<PremiumIndex>>, Error> {
-        let cost = cost_premium_index(&params.symbol);
+        let cost = COST_PREMIUM_INDEX;
         send_query(&self.http, Method::GET, Path::PremiumIndex, &params, cost).await
     }
 }
@@ -309,7 +326,7 @@ impl PrivateClient {
             Method::GET,
             Path::AllOrders,
             &params,
-            COST_ALL_ORDERS,
+            cost_symbol_or_pair(params.symbol.is_some()),
         )
         .await
     }
@@ -325,7 +342,7 @@ impl PrivateClient {
             Method::GET,
             Path::UserTrades,
             &params,
-            COST_ACCOUNT_TRADE_LIST,
+            cost_symbol_or_pair(params.symbol.is_some()),
         )
         .await
     }
@@ -511,7 +528,7 @@ impl PrivateClient {
     /// on a schedule (recommended every 30 min). Like [`Self::create_listen_key`],
     /// scoped by the `X-MBX-APIKEY` header alone — Binance's futures listenKey
     /// endpoints (unlike spot/margin's) take no `listenKey` parameter.
-    pub async fn keepalive_listen_key(&self) -> Result<Response<EmptyResponse>, Error> {
+    pub async fn keepalive_listen_key(&self) -> Result<Response<ListenKey>, Error> {
         let req = self.http.request(Method::PUT, Path::ListenKey);
         decode(self.http.send_raw(req, COST_LISTEN_KEY).await)
     }

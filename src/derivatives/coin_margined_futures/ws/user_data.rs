@@ -48,6 +48,16 @@ crate::serde::internally_tagged! {
         /// The listenKey expired: create a new one and reconnect.
         #[serde(rename = "listenKeyExpired")]
         ListenKeyExpired(ListenKeyExpiredEvent),
+        /// An algo (conditional) order changed state. Same shape as on
+        /// USD-M, so the USD-M types are reused.
+        #[serde(rename = "ALGO_UPDATE")]
+        AlgoUpdate(crate::derivatives::usds_margined_futures::ws::AlgoUpdateEvent),
+        /// A triggered conditional order was rejected (same shape as on
+        /// USD-M).
+        #[serde(rename = "CONDITIONAL_ORDER_TRIGGER_REJECT")]
+        ConditionalOrderTriggerReject(
+            crate::derivatives::usds_margined_futures::ws::ConditionalOrderTriggerRejectEvent,
+        ),
         /// An event type this SDK version doesn't model yet.
         #[serde(other)]
         Unknown,

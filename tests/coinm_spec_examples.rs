@@ -2,9 +2,7 @@
 //! shipped in the official `binance-connector-rust` (commit 5ff71b4,
 //! 2026-10-01), parsed with the SDK types. Each example must deserialize
 //! without error and without silently ignoring any field.
-//!
-//! Left out: the listenKey keepalive example echoes the key, which the SDK
-//! deliberately discards.
+//! `keepalive_listen_key.json` is from commit 8e893c7 (2026-11-27).
 
 use binance::derivatives::coin_margined_futures::http::{
     AccountInformation, ActionResult, Balance, CancelOrderResponse, ChangeInitialLeverageResponse,
@@ -41,6 +39,7 @@ fn responses_match_the_specification() {
         field.starts_with("SymbolFilter: PRICE_FILTER.")
     });
     parse::<OrderBook>("get_order_book.json");
+    parse::<ListenKey>("keepalive_listen_key.json");
     parse::<Vec<SymbolPriceTicker>>("symbol_price_ticker.json");
     parse::<Vec<SymbolOrderBookTicker>>("symbol_order_book_ticker.json");
     parse::<Vec<PremiumIndex>>("get_premium_index.json");

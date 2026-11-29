@@ -164,4 +164,18 @@ mod coin_m {
             M::ListenKeyExpired(_)
         ));
     }
+
+    /// After the CM migration COIN-M sends the USD-M algo events; the
+    /// specification models them identically.
+    #[test]
+    fn algo_events_have_the_usdm_shape() {
+        let M::AlgoUpdate(_) = parse::<M>("usdm_user_data", "algo_update.json") else {
+            panic!("ALGO_UPDATE")
+        };
+        let M::ConditionalOrderTriggerReject(_) =
+            parse::<M>("usdm_user_data", "conditional_order_trigger_reject.json")
+        else {
+            panic!("CONDITIONAL_ORDER_TRIGGER_REJECT")
+        };
+    }
 }

@@ -8,7 +8,7 @@ use serde::Deserialize;
 use crate::{
     Timestamp,
     derivatives::coin_margined_futures::{
-        KlineInterval, OrderSide,
+        KlineInterval, OrderSide, OrderStatus, OrderType, TimeInForce,
         http::OrderLevel,
         ws::{MessageID, StreamName},
     },
@@ -205,20 +205,34 @@ pub struct ForceOrderMsg {
     pub event_time: Timestamp,
     #[serde(rename = "o")]
     pub order: ForceOrderEntry,
+    /// Symbol type: after the CM migration `!forceOrder@arr` carries USD-M
+    /// and COIN-M liquidations, told apart by this field.
+    #[serde(rename = "st", default)]
+    pub symbol_type: Option<u8>,
 }
 
 #[derive(PartialEq, Deserialize, Debug)]
 pub struct ForceOrderEntry {
     #[serde(rename = "s")]
     pub symbol: String,
+    #[serde(rename = "ps", default)]
+    pub pair: Option<String>,
     #[serde(rename = "S")]
     pub side: OrderSide,
+    #[serde(rename = "o", default)]
+    pub order_type: Option<OrderType>,
+    #[serde(rename = "f", default)]
+    pub time_in_force: Option<TimeInForce>,
     #[serde(rename = "p")]
     pub price: Decimal,
     #[serde(rename = "q")]
     pub orig_qty: Decimal,
     #[serde(rename = "ap")]
     pub avg_price: Decimal,
+    #[serde(rename = "X", default)]
+    pub status: Option<OrderStatus>,
+    #[serde(rename = "l", default)]
+    pub last_filled_qty: Option<Decimal>,
     #[serde(rename = "z")]
     pub executed_qty: Decimal,
     #[serde(rename = "T")]
@@ -286,5 +300,17 @@ mod tests {
     fn unmodelled_event_is_a_parse_error_not_an_empty_response() {
         let json = r#"{"e":"somethingNew","E":1,"s":"BTCUSDT"}"#;
         assert!(crate::serde::deserialize_json::<IncomingMessage>(json).is_err());
+    }
+
+    #[test]
+    fn delivery_contract_mark_price_has_no_funding_rate() {
+        // Specification example for a quarterly contract: `"r": ""`.
+        let json = r#"{"e":"markPriceUpdate","E":1596095725000,"s":"BTCUSD_201225","p":"10934.62615417","P":"10962.17178236","r":"","T":0}"#;
+        match crate::serde::deserialize_json::<IncomingMessage>(json).unwrap() {
+            IncomingMessage::Stream(StreamMessage::MarkPriceUpdate(msg)) => {
+                assert_eq!(msg.funding_rate, None)
+            }
+            other => panic!("unexpected {other:?}"),
+        }
     }
 }
