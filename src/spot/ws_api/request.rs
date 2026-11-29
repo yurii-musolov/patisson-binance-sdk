@@ -3,7 +3,120 @@ use std::fmt;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::{SensitiveString, TimeOffset, Timestamp, crypto::sign_ws_params, spot::ws::MessageID};
+use crate::{
+    SensitiveString, TimeOffset, Timestamp,
+    crypto::sign_ws_params,
+    spot::{ExecutionType, ws::MessageID},
+};
+
+/// User data event type, for [`UserDataStreamFilter::events`].
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "camelCase")]
+pub enum UserDataEventType {
+    /// Order lifecycle events (new, trade, cancel, expire, amend).
+    ExecutionReport,
+    /// Balance credit/debit (deposits, withdrawals).
+    BalanceUpdate,
+    /// Account position snapshot after a change.
+    OutboundAccountPosition,
+    /// Order list status updates.
+    ListStatus,
+    /// External lock balance changes.
+    ExternalLockUpdate,
+}
+
+/// Which events a user data stream subscription delivers (`filter`).
+///
+/// Values within one key match any; keys combine with AND. A key that
+/// doesn't apply to an event lets it through: `symbols` passes
+/// `balanceUpdate`, `assets` passes `executionReport`, `execution_types`
+/// passes everything but `executionReport`. `listenKeyExpired` and
+/// `eventStreamTerminated` are always delivered.
+///
+/// ```
+/// use binance::spot::{ExecutionType, ws_api::{UserDataEventType, UserDataStreamFilter}};
+///
+/// // Only fills.
+/// let filter = UserDataStreamFilter::new()
+///     .events([UserDataEventType::ExecutionReport])
+///     .execution_types([ExecutionType::Trade]);
+/// assert_eq!(filter.to_json(), r#"{"e":["executionReport"],"x":["TRADE"]}"#);
+/// ```
+#[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
+pub struct UserDataStreamFilter {
+    // Field order is the wire order Binance signs: `a`, `e`, `s`, `x`.
+    #[serde(rename = "a", skip_serializing_if = "Vec::is_empty")]
+    assets: Vec<String>,
+    #[serde(rename = "e", skip_serializing_if = "Vec::is_empty")]
+    events: Vec<UserDataEventType>,
+    #[serde(rename = "s", skip_serializing_if = "Vec::is_empty")]
+    symbols: Vec<String>,
+    #[serde(rename = "x", skip_serializing_if = "Vec::is_empty")]
+    execution_types: Vec<ExecutionType>,
+}
+
+impl UserDataStreamFilter {
+    /// An empty filter (delivers everything; not sent).
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Only these event types (`e`).
+    pub fn events(mut self, events: impl IntoIterator<Item = UserDataEventType>) -> Self {
+        for event in events {
+            if !self.events.contains(&event) {
+                self.events.push(event);
+            }
+        }
+        self
+    }
+
+    /// Only events for these symbols (`s`), e.g. `BTCUSDT`.
+    pub fn symbols<S: Into<String>>(mut self, symbols: impl IntoIterator<Item = S>) -> Self {
+        push_unique(&mut self.symbols, symbols);
+        self
+    }
+
+    /// Only events for these assets (`a`), e.g. `BTC`.
+    pub fn assets<S: Into<String>>(mut self, assets: impl IntoIterator<Item = S>) -> Self {
+        push_unique(&mut self.assets, assets);
+        self
+    }
+
+    /// Only `executionReport` events with these execution types (`x`).
+    /// `Unknown` is skipped: it can't be sent.
+    pub fn execution_types(mut self, types: impl IntoIterator<Item = ExecutionType>) -> Self {
+        for t in types {
+            if t != ExecutionType::Unknown && !self.execution_types.contains(&t) {
+                self.execution_types.push(t);
+            }
+        }
+        self
+    }
+
+    /// Whether no key is set: such a filter is not sent (Binance rejects
+    /// `{}`).
+    pub fn is_empty(&self) -> bool {
+        self.assets.is_empty()
+            && self.events.is_empty()
+            && self.symbols.is_empty()
+            && self.execution_types.is_empty()
+    }
+
+    /// The filter as Binance signs it: keys sorted, no whitespace.
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(self).unwrap_or_default()
+    }
+}
+
+fn push_unique<S: Into<String>>(values: &mut Vec<String>, new: impl IntoIterator<Item = S>) {
+    for value in new {
+        let value = value.into();
+        if !values.contains(&value) {
+            values.push(value);
+        }
+    }
+}
 
 /// A WebSocket API request: `{"id": ..., "method": ..., "params": {...}}`.
 ///
@@ -34,12 +147,36 @@ impl Request {
         timestamp: Timestamp,
         recv_window: Option<u64>,
     ) -> Self {
+        Self::user_data_stream_subscribe_signature_filtered(
+            id,
+            api_key,
+            api_secret,
+            timestamp,
+            recv_window,
+            &UserDataStreamFilter::new(),
+        )
+    }
+
+    /// [`Self::user_data_stream_subscribe_signature`] delivering only the
+    /// events `filter` lets through. The filter is part of the signed
+    /// string; an empty filter is not sent.
+    pub fn user_data_stream_subscribe_signature_filtered(
+        id: impl Into<MessageID>,
+        api_key: &SensitiveString,
+        api_secret: &SensitiveString,
+        timestamp: Timestamp,
+        recv_window: Option<u64>,
+        filter: &UserDataStreamFilter,
+    ) -> Self {
         let mut signed = vec![
             ("apiKey", api_key.expose().to_owned()),
             ("timestamp", timestamp.to_string()),
         ];
         if let Some(recv_window) = recv_window {
             signed.push(("recvWindow", recv_window.to_string()));
+        }
+        if !filter.is_empty() {
+            signed.push(("filter", filter.to_json()));
         }
         let signature = sign_ws_params(api_secret, &signed);
 
@@ -48,6 +185,9 @@ impl Request {
         params.insert("timestamp".into(), json!(timestamp));
         if let Some(recv_window) = recv_window {
             params.insert("recvWindow".into(), json!(recv_window));
+        }
+        if !filter.is_empty() {
+            params.insert("filter".into(), json!(filter));
         }
         params.insert("signature".into(), json!(signature));
         Self {
@@ -94,13 +234,27 @@ pub fn user_data_stream_on_connect(
     api_secret: SensitiveString,
     clock: TimeOffset,
 ) -> impl Fn() -> Vec<Request> + Send + 'static {
+    user_data_stream_on_connect_filtered(api_key, api_secret, clock, UserDataStreamFilter::new())
+}
+
+/// [`user_data_stream_on_connect`] with a subscription [`filter`]
+/// (re-sent, and re-signed, on every connect).
+///
+/// [`filter`]: UserDataStreamFilter
+pub fn user_data_stream_on_connect_filtered(
+    api_key: SensitiveString,
+    api_secret: SensitiveString,
+    clock: TimeOffset,
+    filter: UserDataStreamFilter,
+) -> impl Fn() -> Vec<Request> + Send + 'static {
     move || {
-        vec![Request::user_data_stream_subscribe_signature(
+        vec![Request::user_data_stream_subscribe_signature_filtered(
             "user-data-stream",
             &api_key,
             &api_secret,
             clock.now(),
             None,
+            &filter,
         )]
     }
 }
@@ -152,6 +306,56 @@ mod tests {
         let debug = format!("{request:?}");
         assert!(!debug.contains("my-api-key"), "{debug}");
         assert!(!debug.contains(&expected_signature), "{debug}");
+    }
+
+    #[test]
+    fn filter_is_sorted_compact_and_signed() {
+        let key = SensitiveString::from("k");
+        let secret = SensitiveString::from("s");
+        // Keys given out of order and with duplicates.
+        let filter = UserDataStreamFilter::new()
+            .execution_types([ExecutionType::Trade, ExecutionType::Trade])
+            .symbols(["BAZUSD"])
+            .events([UserDataEventType::ExecutionReport]);
+        assert_eq!(
+            filter.to_json(),
+            r#"{"e":["executionReport"],"s":["BAZUSD"],"x":["TRADE"]}"#
+        );
+
+        let request = Request::user_data_stream_subscribe_signature_filtered(
+            1, &key, &secret, 7, None, &filter,
+        );
+        // The documented string: apiKey=...&filter={...}&timestamp=...
+        let expected = crate::crypto::hmac_sha256(
+            "s",
+            r#"apiKey=k&filter={"e":["executionReport"],"s":["BAZUSD"],"x":["TRADE"]}&timestamp=7"#,
+        );
+        let json: Value = serde_json::to_value(&request).unwrap();
+        assert_eq!(json["params"]["signature"], expected);
+        assert_eq!(
+            json["params"]["filter"],
+            json!({"e": ["executionReport"], "s": ["BAZUSD"], "x": ["TRADE"]})
+        );
+        assert_eq!(
+            serde_json::to_string(&json["params"]["filter"]).unwrap(),
+            filter.to_json()
+        );
+    }
+
+    #[test]
+    fn empty_filter_is_not_sent() {
+        let key = SensitiveString::from("k");
+        let secret = SensitiveString::from("s");
+        let plain = Request::user_data_stream_subscribe_signature(1, &key, &secret, 7, None);
+        let filtered = Request::user_data_stream_subscribe_signature_filtered(
+            1,
+            &key,
+            &secret,
+            7,
+            None,
+            &UserDataStreamFilter::new().execution_types([ExecutionType::Unknown]),
+        );
+        assert_eq!(plain, filtered);
     }
 
     #[test]

@@ -401,7 +401,7 @@ pub enum CancelRestrictions {
 }
 
 /// Execution type of an `executionReport` event (`x`).
-#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum ExecutionType {
     /// The order has been accepted into the engine.

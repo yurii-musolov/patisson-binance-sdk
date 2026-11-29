@@ -5,7 +5,9 @@
 //! (`executionReport`, `outboundAccountPosition`, `balanceUpdate`, ...) now
 //! arrive on a WebSocket API connection after a
 //! [`Request::user_data_stream_subscribe_signature`] request. Run it on the
-//! shared [`crate::ws::Stream`] driver:
+//! shared [`crate::ws::Stream`] driver. To receive only some events, use
+//! [`Request::user_data_stream_subscribe_signature_filtered`] (or
+//! [`user_data_stream_on_connect_filtered`]) with a [`UserDataStreamFilter`].
 //!
 //! ```no_run
 //! # async fn run() -> anyhow::Result<()> {
