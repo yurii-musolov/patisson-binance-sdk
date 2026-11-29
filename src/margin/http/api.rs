@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Timestamp,
     margin::{
-        BorrowRepayType, ContingencyType, IsIsolated, MarginLevelStatus, OrderListOrderStatus,
-        OrderListStatus, OrderResponseType, OrderSide, OrderStatus, OrderType, STPMode,
-        SideEffectType, TimeInForce,
+        BorrowRepayTrigger, BorrowRepayType, ContingencyType, IsIsolated, MarginLevelStatus,
+        OrderListOrderStatus, OrderListStatus, OrderResponseType, OrderSide, OrderStatus,
+        OrderType, STPMode, SideEffectType, TimeInForce,
     },
 };
 
@@ -22,6 +22,8 @@ pub use crate::http::{ParsedHeaders as Headers, Response};
 #[serde(rename_all = "camelCase")]
 pub struct GetAllMarginAssetsParams {
     asset: Option<String>,
+    /// Unused: the endpoint is not signed.
+    #[serde(skip)]
     recv_window: Option<u64>,
 }
 
@@ -35,6 +37,7 @@ impl GetAllMarginAssetsParams {
         self
     }
 
+    #[deprecated(note = "`/sapi/v1/margin/allAssets` is not signed; ignored")]
     pub fn recv_window(mut self, value: u64) -> Self {
         self.recv_window = Some(value);
         self
@@ -793,6 +796,7 @@ pub struct GetBorrowRepayRecordsParams {
     end_time: Option<Timestamp>,
     current: Option<u64>,
     size: Option<u64>,
+    #[serde(skip)]
     archived: Option<bool>,
     recv_window: Option<u64>,
 }
@@ -841,6 +845,7 @@ impl GetBorrowRepayRecordsParams {
         self.size = Some(value);
         self
     }
+    #[deprecated(note = "not a parameter of `/sapi/v1/margin/borrow-repay`; ignored")]
     pub fn archived(mut self, value: bool) -> Self {
         self.archived = Some(value);
         self
@@ -861,8 +866,10 @@ pub struct BorrowRepayRecords {
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct BorrowRepayRecord {
+    /// `AUTO` / `MANUAL` (plus `BNB_AUTO_REPAY`, `POINT_AUTO_REPAY` for
+    /// repays); whether it is a borrow or a repay is the request's `type`.
     #[serde(rename = "type")]
-    pub order_type: BorrowRepayType,
+    pub order_type: BorrowRepayTrigger,
     pub isolated_symbol: Option<String>,
     pub amount: Decimal,
     pub asset: String,
@@ -984,6 +991,7 @@ pub struct GetMarginInterestRateHistoryParams {
     vip_level: Option<i64>,
     start_time: Option<Timestamp>,
     end_time: Option<Timestamp>,
+    #[serde(skip)]
     limit: Option<u64>,
     recv_window: Option<u64>,
 }
@@ -1012,6 +1020,7 @@ impl GetMarginInterestRateHistoryParams {
         self.end_time = Some(value);
         self
     }
+    #[deprecated(note = "not a parameter of `/sapi/v1/margin/interestRateHistory`; ignored")]
     pub fn limit(mut self, value: u64) -> Self {
         self.limit = Some(value);
         self
@@ -1229,7 +1238,6 @@ mod tests {
                 "orderReports": [
                     {
                         "symbol": "BTCUSDT",
-                        "isIsolated": false,
                         "orderId": 20,
                         "origClientOrderId": "CwOOIPHSmYywx6jZX77TdL",
                         "clientOrderId": "pXLV6Hz6mprAcVYpVMTGgx",
@@ -1244,7 +1252,6 @@ mod tests {
                     },
                     {
                         "symbol": "BTCUSDT",
-                        "isIsolated": false,
                         "orderId": 21,
                         "origClientOrderId": "461cPg51vQjV3zIMOXNz39",
                         "clientOrderId": "pXLV6Hz6mprAcVYpVMTGgx",

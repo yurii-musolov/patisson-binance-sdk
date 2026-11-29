@@ -107,9 +107,8 @@ impl PrivateClient {
         &self,
         params: GetAllMarginAssetsParams,
     ) -> Result<Response<Vec<MarginAsset>>, Error> {
-        send_signed(
+        send_query(
             &self.http,
-            &self.api_secret,
             Method::GET,
             Path::AllAssets,
             &params,
@@ -452,9 +451,8 @@ impl PrivateClient {
         &self,
         params: GetAllIsolatedMarginSymbolsParams,
     ) -> Result<Response<Vec<IsolatedMarginSymbol>>, Error> {
-        send_signed(
+        send_query(
             &self.http,
-            &self.api_secret,
             Method::GET,
             Path::IsolatedAllPairs,
             &params,

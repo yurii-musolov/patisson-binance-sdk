@@ -3,15 +3,17 @@
 //! 2026-10-01), parsed with the SDK types. Each example must deserialize
 //! without error and without silently ignoring any field.
 //!
-//! Two specification examples are left out because they are wrong, not the
-//! SDK: `DELETE /sapi/v1/margin/order` shows `"orderId": "28"` as a string
-//! (the API returns a number) and `GET /sapi/v1/margin/priceIndex` shows the
-//! collateral-ratio payload of another endpoint.
+//! `get_all_assets.json` and `query_margin_priceindex.json` are from commit
+//! 8e893c7 (2026-11-27).
+//!
+//! One specification example is left out because it is wrong, not the SDK:
+//! `DELETE /sapi/v1/margin/order` shows `"orderId": "28"` as a string (the
+//! API returns a number).
 
 use binance::margin::http::{
     BorrowRepayRecords, BorrowRepayResult, CanceledOrderOrList, InterestRateRecord,
     IsolatedMarginAccount, MarginAccount, MarginAsset, MaxBorrowable, MaxTransferable,
-    NewOrderResponse, Order, Trade,
+    NewOrderResponse, Order, PriceIndex, Trade,
 };
 use serde::de::DeserializeOwned;
 
@@ -69,6 +71,7 @@ fn responses_match_the_specification() {
     parse::<BorrowRepayRecords>("get_borrow_repay_records.json");
     parse::<Vec<InterestRateRecord>>("get_margin_interest_rate_history.json");
     parse::<MaxTransferable>("get_max_transfer_out_amount.json");
+    parse::<PriceIndex>("query_margin_priceindex.json");
     parse::<IsolatedMarginAccount>("get_isolated_margin_account.json");
 }
 

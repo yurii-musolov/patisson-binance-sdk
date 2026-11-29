@@ -158,6 +158,22 @@ pub enum BorrowRepayType {
     Unknown,
 }
 
+/// How a borrow/repay record was triggered (`type` in the borrow/repay
+/// history).
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum BorrowRepayTrigger {
+    Auto,
+    Manual,
+    /// Repay: automatic repayment with BNB.
+    BnbAutoRepay,
+    /// Repay: automatic repayment with points.
+    PointAutoRepay,
+    /// A value this SDK version doesn't know yet.
+    #[serde(other, skip_serializing)]
+    Unknown,
+}
+
 /// Whether a margin operation targets the isolated or cross-margin account.
 ///
 /// Serialised as the string `"TRUE"` / `"FALSE"` that Binance expects.
