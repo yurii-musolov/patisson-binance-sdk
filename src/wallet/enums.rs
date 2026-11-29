@@ -59,6 +59,7 @@ pub enum DepositStatus {
     /// Waiting for user confirmation.
     WaitingUserConfirm,
     Success,
+    Rejected,
     /// A status code this SDK version doesn't know yet.
     Unknown(i64),
 }
@@ -66,6 +67,7 @@ pub enum DepositStatus {
 numeric_status!(DepositStatus {
     Pending = 0,
     Success = 1,
+    Rejected = 2,
     CreditedButCannotWithdraw = 6,
     WrongDeposit = 7,
     WaitingUserConfirm = 8,
@@ -122,6 +124,16 @@ pub enum UniversalTransferType {
     FundingMargin,
     FundingCmfuture,
     CmfutureFunding,
+    MainOption,
+    OptionMain,
+    UmfutureOption,
+    OptionUmfuture,
+    MarginOption,
+    OptionMargin,
+    FundingOption,
+    OptionFunding,
+    MainPortfolioMargin,
+    PortfolioMarginMain,
     /// A value this SDK version doesn't know yet. Keeps the response
     /// deserializable when Binance adds a new value; never sent in requests.
     #[serde(other, skip_serializing)]
