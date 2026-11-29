@@ -49,6 +49,12 @@ pub enum Path {
     // User data stream lifecycle
     ListenKey,
 
+    // Algo (conditional) orders
+    AlgoOrder,
+    OpenAlgoOrders,
+    AllAlgoOrders,
+    AlgoOpenOrders,
+
     // WebSocket
     WebSocketApi,
     Stream,
@@ -77,6 +83,10 @@ impl std::fmt::Display for Path {
             Self::Account => "/dapi/v1/account",
             Self::Balance => "/dapi/v1/balance",
             Self::ListenKey => "/dapi/v1/listenKey",
+            Self::AlgoOrder => "/dapi/v1/algoOrder",
+            Self::OpenAlgoOrders => "/dapi/v1/openAlgoOrders",
+            Self::AllAlgoOrders => "/dapi/v1/allAlgoOrders",
+            Self::AlgoOpenOrders => "/dapi/v1/algoOpenOrders",
             Self::WebSocketApi => "/ws-dapi/v1",
             Self::Stream => "/stream",
         };

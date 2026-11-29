@@ -436,8 +436,8 @@ pub struct PremiumIndex {
 ///
 /// After the CM migration the stop types (`STOP`, `STOP_MARKET`,
 /// `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`, `TRAILING_STOP_MARKET`) are rejected
-/// with -4120 ([`crate::ErrorCode::STOP_ORDER_SWITCH_ALGO`]); Binance moves
-/// them to `/dapi/v1/algoOrder`, which this SDK doesn't implement yet.
+/// with -4120 ([`crate::ErrorCode::STOP_ORDER_SWITCH_ALGO`]): place them
+/// with [`super::PrivateClient::new_algo_order`].
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct NewOrderRequest {

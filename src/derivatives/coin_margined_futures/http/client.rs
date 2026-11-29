@@ -5,17 +5,19 @@ use crate::{
     derivatives::coin_margined_futures::{
         ApiError, Error, HEADER_X_MBX_APIKEY, Path,
         http::{
-            AccountInformation, ActionResult, Balance, CancelAllOpenOrdersParams,
-            CancelOrderParams, CancelOrderResponse, ChangeInitialLeverageParams,
+            AccountInformation, ActionResult, AlgoActionResult, AlgoOrder, AlgoOrderIdParams,
+            Balance, CancelAllAlgoOpenOrdersParams, CancelAllOpenOrdersParams, CancelOrderParams,
+            CancelOrderResponse, CanceledAlgoOrder, ChangeInitialLeverageParams,
             ChangeInitialLeverageResponse, ChangeMarginTypeParams, ChangePositionModeParams,
             CurrentPositionMode, EmptyResponse, ExchangeInfo, GetAccountInformationParams,
-            GetAccountTradeListParams, GetAllOrdersParams, GetBalanceParams,
-            GetCurrentPositionModeParams, GetKlineListParams, GetOpenOrdersParams,
-            GetOrderBookParams, GetPositionInformationParams, GetPremiumIndexParams,
-            GetSymbolOrderBookTickerParams, GetSymbolPriceTickerParams, Kline, ListenKey,
-            NewOrderRequest, NewOrderResponse, Order, OrderBook, PositionInformation, PremiumIndex,
-            PrivateConfig, PublicConfig, QueryOrderParams, Response, ServerTime,
-            SymbolOrderBookTicker, SymbolPriceTicker, TestConnectivity, Trade,
+            GetAccountTradeListParams, GetAllAlgoOrdersParams, GetAllOrdersParams,
+            GetBalanceParams, GetCurrentPositionModeParams, GetKlineListParams,
+            GetOpenAlgoOrdersParams, GetOpenOrdersParams, GetOrderBookParams,
+            GetPositionInformationParams, GetPremiumIndexParams, GetSymbolOrderBookTickerParams,
+            GetSymbolPriceTickerParams, Kline, ListenKey, NewAlgoOrderRequest, NewOrderRequest,
+            NewOrderResponse, Order, OrderBook, PositionInformation, PremiumIndex, PrivateConfig,
+            PublicConfig, QueryOrderParams, Response, ServerTime, SymbolOrderBookTicker,
+            SymbolPriceTicker, TestConnectivity, Trade,
         },
     },
     http::{self, HttpClient, RawResponse, SendError},
@@ -549,6 +551,119 @@ impl PrivateClient {
     pub async fn close_listen_key(&self) -> Result<Response<EmptyResponse>, Error> {
         let req = self.http.request(Method::DELETE, Path::ListenKey);
         decode(self.http.send_raw(req, COST_LISTEN_KEY).await)
+    }
+}
+
+// Algo (conditional) orders. Weights from the API specification; placing
+// an algo order costs no IP weight, only order count.
+const COST_NEW_ALGO_ORDER: Cost = Cost::weight_and_orders(0, 1);
+const COST_ALGO_ORDER: Cost = Cost::weight(1);
+const COST_ALL_ALGO_ORDERS: Cost = Cost::weight(5);
+
+/// `/openAlgoOrders`: 1 for one symbol, 40 for every symbol.
+fn cost_open_algo_orders(has_symbol: bool) -> Cost {
+    Cost::weight(if has_symbol { 1 } else { 40 })
+}
+
+impl PrivateClient {
+    /// Place a conditional order (`STOP`, `TAKE_PROFIT`, `STOP_MARKET`,
+    /// `TAKE_PROFIT_MARKET`, `TRAILING_STOP_MARKET`) through the Algo Order
+    /// API (`POST /dapi/v1/algoOrder`).
+    pub async fn new_algo_order(
+        &self,
+        params: NewAlgoOrderRequest,
+    ) -> Result<Response<AlgoOrder>, Error> {
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::POST,
+            Path::AlgoOrder,
+            &params,
+            COST_NEW_ALGO_ORDER,
+        )
+        .await
+    }
+
+    /// Cancel one algo order (`DELETE /dapi/v1/algoOrder`).
+    pub async fn cancel_algo_order(
+        &self,
+        params: AlgoOrderIdParams,
+    ) -> Result<Response<CanceledAlgoOrder>, Error> {
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::DELETE,
+            Path::AlgoOrder,
+            &params,
+            COST_ALGO_ORDER,
+        )
+        .await
+    }
+
+    /// Look up one algo order (`GET /dapi/v1/algoOrder`).
+    pub async fn query_algo_order(
+        &self,
+        params: AlgoOrderIdParams,
+    ) -> Result<Response<AlgoOrder>, Error> {
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::GET,
+            Path::AlgoOrder,
+            &params,
+            COST_ALGO_ORDER,
+        )
+        .await
+    }
+
+    /// Open algo orders (`GET /dapi/v1/openAlgoOrders`).
+    pub async fn get_open_algo_orders(
+        &self,
+        params: GetOpenAlgoOrdersParams,
+    ) -> Result<Response<Vec<AlgoOrder>>, Error> {
+        let cost = cost_open_algo_orders(params.symbol.is_some());
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::GET,
+            Path::OpenAlgoOrders,
+            &params,
+            cost,
+        )
+        .await
+    }
+
+    /// Algo orders of a symbol, open or not (`GET /dapi/v1/allAlgoOrders`).
+    pub async fn get_all_algo_orders(
+        &self,
+        params: GetAllAlgoOrdersParams,
+    ) -> Result<Response<Vec<AlgoOrder>>, Error> {
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::GET,
+            Path::AllAlgoOrders,
+            &params,
+            COST_ALL_ALGO_ORDERS,
+        )
+        .await
+    }
+
+    /// Cancel every open algo order of a symbol
+    /// (`DELETE /dapi/v1/algoOpenOrders`).
+    pub async fn cancel_all_algo_open_orders(
+        &self,
+        params: CancelAllAlgoOpenOrdersParams,
+    ) -> Result<Response<AlgoActionResult>, Error> {
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::DELETE,
+            Path::AlgoOpenOrders,
+            &params,
+            COST_ALGO_ORDER,
+        )
+        .await
     }
 }
 

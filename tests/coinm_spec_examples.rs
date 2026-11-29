@@ -88,3 +88,32 @@ fn live_exchange_info_filters_are_all_typed() {
             .any(|f| matches!(f, SymbolFilter::PriceFilter(p) if !p.tick_size.is_zero()))
     );
 }
+
+mod algo {
+    use super::parse;
+    use binance::derivatives::coin_margined_futures::{
+        AlgoType, OrderType,
+        http::{AlgoActionResult, AlgoOrder, CanceledAlgoOrder},
+    };
+
+    /// Algo Order API examples from commit 8e893c7 (2026-11-27, 80.0.0).
+    #[test]
+    fn algo_order_responses_parse() {
+        let placed: AlgoOrder = parse("new_algo_order.json");
+        assert_eq!(placed.algo_type, AlgoType::Conditional);
+        assert_eq!(placed.order_type, OrderType::TakeProfit);
+        assert_eq!(placed.symbol, "BTCUSD_PERP");
+        // Binance's "not set" placeholders: "" and the string "null".
+        assert_eq!(placed.activate_price, None);
+        assert_eq!(placed.iceberg_quantity, None);
+
+        let _: AlgoOrder = parse("query_algo_order.json");
+        let open: Vec<AlgoOrder> = parse("current_all_algo_open_orders.json");
+        assert!(!open.is_empty());
+        let all: Vec<AlgoOrder> = parse("query_all_algo_orders.json");
+        assert!(!all.is_empty());
+
+        let _: CanceledAlgoOrder = parse("cancel_algo_order.json");
+        let _: AlgoActionResult = parse("cancel_all_algo_open_orders.json");
+    }
+}
