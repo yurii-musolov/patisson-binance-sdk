@@ -46,6 +46,7 @@ async fn main() -> anyhow::Result<()> {
 
     let stream = StreamName::Depth {
         symbol: symbol_stream,
+        update_speed: None,
     };
     tokio::spawn(async move {
         // Re-subscribed automatically after every reconnect.
