@@ -50,6 +50,7 @@ pub enum Path {
 
     // User data stream lifecycle
     ListenKey,
+    ListenKeyV2,
 }
 
 impl std::fmt::Display for Path {
@@ -71,6 +72,7 @@ impl std::fmt::Display for Path {
             Self::InterestRateHistory => "/sapi/v1/margin/interestRateHistory",
             Self::MaxTransferable => "/sapi/v1/margin/maxTransferable",
             Self::ListenKey => "/sapi/v1/margin/listen-key",
+            Self::ListenKeyV2 => "/sapi/v2/margin/listen-key",
         };
         write!(f, "{s}")
     }

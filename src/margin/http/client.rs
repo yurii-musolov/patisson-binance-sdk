@@ -33,6 +33,8 @@ const COST_QUERY_ORDER: Cost = Cost::weight(10);
 const COST_MAX_BORROWABLE: Cost = Cost::weight(50);
 const COST_LISTEN_KEY: Cost = Cost::uid_weight(1);
 const COST_CLOSE_LISTEN_KEY: Cost = Cost::uid_weight(3000);
+/// `/sapi/v2/margin/listen-key` (create, keepalive, close): IP weight 1.
+const COST_LISTEN_KEY_V2: Cost = Cost::weight(1);
 const COST_CANCEL_ORDER: Cost = Cost::weight(10);
 const COST_CANCEL_ALL_OPEN_ORDERS: Cost = Cost::weight(1);
 const COST_OPEN_ORDERS_SYMBOL: Cost = Cost::weight(10);
@@ -532,6 +534,47 @@ impl PrivateClient {
     pub async fn close_listen_key(&self) -> Result<Response<EmptyResponse>, Error> {
         let req = self.http.request(Method::DELETE, Path::ListenKey);
         decode(self.http.send_raw(req, COST_CLOSE_LISTEN_KEY).await)
+    }
+
+    /// [`Self::create_listen_key`] on `/sapi/v2/margin/listen-key`: weighed
+    /// per IP (1) instead of per UID.
+    pub async fn create_listen_key_v2(&self) -> Result<Response<ListenKey>, Error> {
+        let req = self.http.request(Method::POST, Path::ListenKeyV2);
+        decode(self.http.send_raw(req, COST_LISTEN_KEY_V2).await)
+    }
+
+    /// [`Self::keepalive_listen_key`] on `/sapi/v2/margin/listen-key`: each
+    /// call extends the key by an hour.
+    pub async fn keepalive_listen_key_v2(
+        &self,
+        listen_key: &str,
+    ) -> Result<Response<EmptyResponse>, Error> {
+        send_query(
+            &self.http,
+            Method::PUT,
+            Path::ListenKeyV2,
+            &[("listenKey", listen_key)],
+            COST_LISTEN_KEY_V2,
+        )
+        .await
+    }
+
+    /// [`Self::keep_listen_key_alive`] through the v2 keepalive.
+    pub fn keep_listen_key_v2_alive(&self, listen_key: String) -> crate::ListenKeyKeeper<Error> {
+        let client = self.clone();
+        crate::ListenKeyKeeper::spawn(crate::KEEPALIVE_INTERVAL, move || {
+            let client = client.clone();
+            let listen_key = listen_key.clone();
+            async move { client.keepalive_listen_key_v2(&listen_key).await }
+        })
+    }
+
+    /// Close the stream of a v2 listenKey. Before the connection drops, the
+    /// stream receives `eventStreamTerminated`
+    /// ([`crate::margin::ws::IncomingMessage::EventStreamTerminated`]).
+    pub async fn close_listen_key_v2(&self) -> Result<Response<EmptyResponse>, Error> {
+        let req = self.http.request(Method::DELETE, Path::ListenKeyV2);
+        decode(self.http.send_raw(req, COST_LISTEN_KEY_V2).await)
     }
 }
 
