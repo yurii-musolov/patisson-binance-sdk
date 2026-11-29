@@ -356,6 +356,13 @@ impl PrivateClient {
         params: GetAllOrdersParams,
         max_pages: usize,
     ) -> Result<crate::AllPages<Order>, Error> {
+        if params.symbol.is_none() {
+            // Order ids are per symbol: there is nothing to walk across all
+            // symbols by id.
+            return Err(Error::Msg(String::from(
+                "get_all_orders_all needs a symbol; use get_all_orders with time windows",
+            )));
+        }
         let start = params.order_id.unwrap_or(0).max(0) as u64;
         crate::pagination::walk_by_id(
             start,
@@ -708,6 +715,15 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn all_orders_without_a_symbol_sends_no_symbol() {
+        let all =
+            crate::serde::serialize_query(&GetAllOrdersParams::all_symbols().limit(5)).unwrap();
+        assert_eq!(all, "limit=5");
+        let one = crate::serde::serialize_query(&GetAllOrdersParams::new("BTCUSDT")).unwrap();
+        assert_eq!(one, "symbol=BTCUSDT");
+    }
 
     #[test]
     fn algo_order_request_and_weights() {
