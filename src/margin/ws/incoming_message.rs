@@ -14,7 +14,7 @@ use serde::Deserialize;
 
 use crate::{
     Timestamp,
-    margin::{OrderSide, OrderStatus, OrderType, STPMode, TimeInForce},
+    margin::{MarginLevelStatus, OrderSide, OrderStatus, OrderType, STPMode, TimeInForce},
     ws::ReceivedMessage,
 };
 
@@ -39,10 +39,51 @@ crate::serde::internally_tagged! {
         /// as on spot).
         #[serde(rename = "listStatus")]
         ListStatus(crate::spot::ws_api::ListStatus),
+        /// The margin level crossed a status threshold (risk data).
+        #[serde(rename = "MARGIN_LEVEL_STATUS_CHANGE")]
+        MarginLevelStatusChange(MarginLevelStatusChangeEvent),
+        /// A liability (borrow, interest) changed (risk data).
+        #[serde(rename = "USER_LIABILITY_CHANGE")]
+        UserLiabilityChange(UserLiabilityChangeEvent),
+        /// The stream was closed (`close_listen_key_v2`).
+        #[serde(rename = "eventStreamTerminated")]
+        EventStreamTerminated(crate::spot::ws_api::EventStreamTerminated),
         /// An event type this SDK version doesn't model yet.
         #[serde(other)]
         Unknown,
     }
+}
+
+/// `MARGIN_LEVEL_STATUS_CHANGE`: the account's margin level moved into
+/// another status band.
+#[derive(Debug, Deserialize, PartialEq)]
+pub struct MarginLevelStatusChangeEvent {
+    #[serde(rename = "E")]
+    pub event_time: Timestamp,
+    /// Margin level.
+    #[serde(rename = "l")]
+    pub margin_level: Decimal,
+    /// Margin call status.
+    #[serde(rename = "s")]
+    pub status: MarginLevelStatus,
+}
+
+/// `USER_LIABILITY_CHANGE`: a borrow or its interest changed.
+#[derive(Debug, Deserialize, PartialEq)]
+pub struct UserLiabilityChangeEvent {
+    #[serde(rename = "E")]
+    pub event_time: Timestamp,
+    #[serde(rename = "a")]
+    pub asset: String,
+    /// Liability update type, e.g. `BORROW`.
+    #[serde(rename = "t")]
+    pub liability_type: String,
+    /// Principal.
+    #[serde(rename = "p")]
+    pub principal: Decimal,
+    /// Interest.
+    #[serde(rename = "i")]
+    pub interest: Decimal,
 }
 
 /// `Debug` redacts the listenKey: it grants read access to the account's
@@ -281,6 +322,41 @@ mod tests {
 
     use super::*;
     use crate::serde::deserialize_json;
+
+    #[test]
+    fn risk_data_events() {
+        // Field shapes from the specification's models (no examples there).
+        let level: IncomingMessage = deserialize_json(
+            r#"{"e":"MARGIN_LEVEL_STATUS_CHANGE","E":1721378466000,"l":"1.05","s":"MARGIN_CALL"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            level,
+            IncomingMessage::MarginLevelStatusChange(MarginLevelStatusChangeEvent {
+                event_time: 1721378466000,
+                margin_level: dec!(1.05),
+                status: MarginLevelStatus::MarginCall,
+            })
+        );
+        let liability: IncomingMessage = deserialize_json(
+            r#"{"e":"USER_LIABILITY_CHANGE","E":1701949533000,"a":"BTC","t":"BORROW","p":"0.001","i":"0"}"#,
+        )
+        .unwrap();
+        assert!(matches!(
+            liability,
+            IncomingMessage::UserLiabilityChange(UserLiabilityChangeEvent { ref asset, .. }) if asset == "BTC"
+        ));
+        // Sent by `close_listen_key_v2` (example from the specification).
+        let terminated: IncomingMessage =
+            deserialize_json(r#"{"e":"eventStreamTerminated","E":1793646860552}"#).unwrap();
+        assert!(matches!(
+            terminated,
+            IncomingMessage::EventStreamTerminated(_)
+        ));
+        // Anything else is `Unknown`, not a parse error.
+        let other: IncomingMessage = deserialize_json(r#"{"e":"somethingNew","E":1}"#).unwrap();
+        assert_eq!(other, IncomingMessage::Unknown);
+    }
 
     #[test]
     fn deserialize_outbound_account_position() {
