@@ -38,6 +38,7 @@ async fn main() -> anyhow::Result<()> {
         };
         let mark = StreamName::MarkPrice {
             symbol: symbol.clone(),
+            update_speed: None,
         };
 
         vec![
