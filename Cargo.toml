@@ -56,7 +56,7 @@ rust_decimal = { version = "1.42.1", features = [
   "serde-with-str",
 ] }
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.151"
+serde_json = { version = "1.0.151", features = ["raw_value"] }
 serde_ignored = "0.1.14"
 serde_path_to_error = "0.1.20"
 serde_urlencoded = "0.7.1"

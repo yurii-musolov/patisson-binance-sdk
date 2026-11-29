@@ -101,8 +101,7 @@
 //!
 //! A field Binance adds to a response doesn't break parsing: it is ignored,
 //! and the first time each one is seen it is logged with `tracing::warn!`
-//! (target `binance::serde`). Fields inside enum-shaped payloads (stream
-//! events, symbol filters) are not reported yet.
+//! (target `binance::serde`), stream events and symbol filters included.
 //!
 //! The `examples/` directory has a runnable program for each of these.
 
@@ -122,6 +121,12 @@ mod order_state;
 mod pagination;
 mod rules;
 mod serde;
+
+/// Not public API: used by the crate's own integration tests.
+#[doc(hidden)]
+pub mod __private {
+    pub use crate::serde::unmodelled_fields;
+}
 
 /// USD-M and COIN-M futures.
 pub mod derivatives;

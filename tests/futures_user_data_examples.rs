@@ -13,11 +13,8 @@ use binance::derivatives::{coin_margined_futures as coinm, usds_margined_futures
 use rust_decimal::dec;
 use serde::de::DeserializeOwned;
 
-/// Parse `name` as the enum `T` and as the event struct `S` itself.
-///
-/// `serde_ignored` can't see through an internally tagged enum (serde
-/// buffers the content), so the strict check runs on the struct, where only
-/// the `e` tag may be left over.
+/// Parse `name` strictly as the enum `T` and as the event struct `S` itself
+/// (where only the `e` tag may be left over).
 fn parse_event<T: DeserializeOwned, S: DeserializeOwned>(dir: &str, name: &str) -> T {
     let _: S = parse_ignoring(dir, name, &["e"]);
     parse(dir, name)
@@ -30,11 +27,8 @@ fn parse<T: DeserializeOwned>(dir: &str, name: &str) -> T {
 fn parse_ignoring<T: DeserializeOwned>(dir: &str, name: &str, allowed: &[&str]) -> T {
     let path = format!("{}/tests/fixtures/{dir}/{name}", env!("CARGO_MANIFEST_DIR"));
     let json = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    let mut ignored = Vec::new();
-    let mut track = |path: serde_ignored::Path| ignored.push(path.to_string());
-    let de = &mut serde_json::Deserializer::from_str(&json);
-    let value =
-        serde_ignored::deserialize(de, &mut track).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let (value, mut ignored) =
+        binance::__private::unmodelled_fields(&json).unwrap_or_else(|e| panic!("{name}: {e}"));
     ignored.retain(|path| !allowed.contains(&path.as_str()));
     assert!(
         ignored.is_empty(),

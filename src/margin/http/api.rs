@@ -233,13 +233,17 @@ impl NewOrderRequest {
     }
 }
 
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum NewOrderResponse {
     Full(NewOrderResponseFull),
     Result(NewOrderResponseResult),
     Ack(NewOrderResponseAck),
 }
+crate::serde::untagged!(NewOrderResponse {
+    Full(NewOrderResponseFull),
+    Result(NewOrderResponseResult),
+    Ack(NewOrderResponseAck),
+});
 
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -290,6 +294,8 @@ pub struct NewOrderResponseFull {
     pub order_type: OrderType,
     pub side: OrderSide,
     pub fills: Vec<OrderFill>,
+    /// Binance sends it as a JSON number (`"marginBuyBorrowAmount": 5`).
+    #[serde(default, deserialize_with = "crate::serde::decimal_opt_lenient")]
     pub margin_buy_borrow_amount: Option<Decimal>,
     pub margin_buy_borrow_asset: Option<String>,
     pub is_isolated: bool,
@@ -477,6 +483,7 @@ pub struct CanceledOrder {
     pub order_list_id: Option<i64>,
     pub stop_price: Option<Decimal>,
     pub iceberg_qty: Option<Decimal>,
+    pub self_trade_prevention_mode: Option<STPMode>,
 }
 
 /// One entry of [`CancelAllOpenOrdersParams`]'s response. `cancel_order`
@@ -485,12 +492,15 @@ pub struct CanceledOrder {
 /// including OCO order lists, whose entries are shaped completely
 /// differently (no top-level `orderId`/`price`/`status` at all). `untagged`
 /// tries [`CanceledOrder`] first and falls back to [`CanceledOrderList`].
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum CanceledOrderOrList {
     Order(CanceledOrder),
     OrderList(CanceledOrderList),
 }
+crate::serde::untagged!(CanceledOrderOrList {
+    Order(CanceledOrder),
+    OrderList(CanceledOrderList),
+});
 
 /// Minimal per-leg reference inside a canceled order list's `orders` array —
 /// distinct from [`CanceledOrder`], which is the shape of each entry in

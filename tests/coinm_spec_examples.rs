@@ -14,13 +14,16 @@ use binance::derivatives::coin_margined_futures::http::{
 use serde::de::DeserializeOwned;
 
 fn parse<T: DeserializeOwned>(name: &str) -> T {
+    parse_allowing(name, |_| false)
+}
+
+/// Like [`parse`], but `allowed` fields may be left over.
+fn parse_allowing<T: DeserializeOwned>(name: &str, allowed: fn(&str) -> bool) -> T {
     let path = format!("{}/tests/fixtures/coinm/{name}", env!("CARGO_MANIFEST_DIR"));
     let json = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    let mut ignored = Vec::new();
-    let mut track = |path: serde_ignored::Path| ignored.push(path.to_string());
-    let de = &mut serde_json::Deserializer::from_str(&json);
-    let value =
-        serde_ignored::deserialize(de, &mut track).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let (value, mut ignored) =
+        binance::__private::unmodelled_fields(&json).unwrap_or_else(|e| panic!("{name}: {e}"));
+    ignored.retain(|field| !allowed(field));
     assert!(
         ignored.is_empty(),
         "{name}: fields not modelled: {ignored:?}"
@@ -31,7 +34,12 @@ fn parse<T: DeserializeOwned>(name: &str) -> T {
 #[test]
 fn responses_match_the_specification() {
     parse::<ServerTime>("get_server_time.json");
-    parse::<ExchangeInfo>("get_exchange_info.json");
+    // The specification example merges the fields of every filter into one
+    // `PRICE_FILTER` object; real filters are checked against the live
+    // fixture in `filter_conformance`.
+    parse_allowing::<ExchangeInfo>("get_exchange_info.json", |field| {
+        field.starts_with("SymbolFilter: PRICE_FILTER.")
+    });
     parse::<OrderBook>("get_order_book.json");
     parse::<Vec<SymbolPriceTicker>>("symbol_price_ticker.json");
     parse::<Vec<SymbolOrderBookTicker>>("symbol_order_book_ticker.json");

@@ -19,8 +19,7 @@
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use serde::{Serialize, de::DeserializeOwned};
-use serde_json::Value;
+use serde::de::DeserializeOwned;
 use tokio_tungstenite::{
     connect_async,
     tungstenite::{Error as WsError, Message},
@@ -60,11 +59,8 @@ async fn get(url: &str) -> Option<String> {
 /// Parse `json` as `T`, failing on fields `T` doesn't model (except
 /// `allowed`, e.g. an enum tag).
 fn strict<T: DeserializeOwned>(source: &str, json: &str, allowed: &[&str]) {
-    let mut ignored = Vec::new();
-    let mut track = |path: serde_ignored::Path| ignored.push(path.to_string());
-    let de = &mut serde_json::Deserializer::from_str(json);
-    let _: T =
-        serde_ignored::deserialize(de, &mut track).unwrap_or_else(|e| panic!("{source}: {e}"));
+    let (_, mut ignored): (T, _) =
+        crate::__private::unmodelled_fields(json).unwrap_or_else(|e| panic!("{source}: {e}"));
     ignored.retain(|p| !allowed.contains(&p.as_str()));
     assert!(
         ignored.is_empty(),
@@ -83,28 +79,9 @@ async fn rest<T: DeserializeOwned>(source: &str, url: &str) -> bool {
     }
 }
 
-/// `exchangeInfo`: strict parse, plus a round trip of every filter (tagged
-/// enums `serde_ignored` can't look into). `false` when skipped.
-async fn exchange_info<T: DeserializeOwned, F: DeserializeOwned + Serialize>(
-    source: &str,
-    url: &str,
-) -> bool {
-    let Some(json) = get(url).await else {
-        return false;
-    };
-    strict::<T>(source, &json, &[]);
-    let v: Value = serde_json::from_str(&json).unwrap();
-    for symbol in v["symbols"].as_array().unwrap() {
-        for filter in symbol["filters"].as_array().unwrap() {
-            let parsed: F = serde_json::from_value(filter.clone())
-                .unwrap_or_else(|e| panic!("{source}: {e}: {filter}"));
-            let back = serde_json::to_value(&parsed).unwrap();
-            for key in filter.as_object().unwrap().keys() {
-                assert!(back.get(key).is_some(), "{source}: {filter} loses {key}");
-            }
-        }
-    }
-    true
+/// `exchangeInfo`, strictly (filters included). `false` when skipped.
+async fn exchange_info<T: DeserializeOwned>(source: &str, url: &str) -> bool {
+    rest::<T>(source, url).await
 }
 
 /// First `n` frames of a stream, parsed strictly as the event struct `T`
@@ -143,9 +120,7 @@ async fn stream<T: DeserializeOwned>(source: &str, url: &str, n: usize) -> bool 
 async fn spot_rest() {
     let api = host("BINANCE_LIVE_SPOT", "https://data-api.binance.vision");
     let url = format!("{api}/api/v3/exchangeInfo?symbol=BTCUSDT");
-    if !exchange_info::<spot::http::ExchangeInfo, spot::http::Filter>("spot exchangeInfo", &url)
-        .await
-    {
+    if !exchange_info::<spot::http::ExchangeInfo>("spot exchangeInfo", &url).await {
         return;
     }
     rest::<spot::http::OrderBook>(
@@ -188,12 +163,7 @@ async fn spot_streams() {
 async fn usdm_rest() {
     let api = host("BINANCE_LIVE_USDM", "https://fapi.binance.com");
     let url = format!("{api}/fapi/v1/exchangeInfo");
-    if !exchange_info::<usdm::http::ExchangeInfo, usdm::http::SymbolFilter>(
-        "usdm exchangeInfo",
-        &url,
-    )
-    .await
-    {
+    if !exchange_info::<usdm::http::ExchangeInfo>("usdm exchangeInfo", &url).await {
         return;
     }
     rest::<usdm::http::OrderBook>(
@@ -232,12 +202,7 @@ async fn usdm_streams() {
 async fn coinm_rest() {
     let api = host("BINANCE_LIVE_COINM", "https://dapi.binance.com");
     let url = format!("{api}/dapi/v1/exchangeInfo");
-    if !exchange_info::<coinm::http::ExchangeInfo, coinm::http::SymbolFilter>(
-        "coinm exchangeInfo",
-        &url,
-    )
-    .await
-    {
+    if !exchange_info::<coinm::http::ExchangeInfo>("coinm exchangeInfo", &url).await {
         return;
     }
     rest::<coinm::http::OrderBook>(

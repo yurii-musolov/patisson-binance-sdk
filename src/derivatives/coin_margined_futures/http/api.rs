@@ -84,20 +84,20 @@ pub struct SymbolInfo {
     pub permission_sets: Vec<PermissionSets>,
 }
 
-#[derive(Debug, Deserialize, PartialEq)]
-#[cfg_attr(test, derive(serde::Serialize))]
-#[serde(tag = "filterType")]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum SymbolFilter {
-    PriceFilter(SymbolFilterPriceFilter),
-    LotSize(SymbolFilterLotSize),
-    MarketLotSize(SymbolFilterMarketLotSize),
-    MaxNumOrders(SymbolFilterMaxNumOrders),
-    MaxNumAlgoOrders(SymbolFilterMaxNumAlgoOrders),
-    PercentPrice(SymbolFilterPercentPrice),
-    /// A filter type this SDK version doesn't know yet.
-    #[serde(other)]
-    Unknown,
+crate::serde::internally_tagged! {
+    tag = "filterType", remote = "SymbolFilter", serde(rename_all = "SCREAMING_SNAKE_CASE");
+    #[derive(Debug, PartialEq)]
+    pub enum SymbolFilter {
+        PriceFilter(SymbolFilterPriceFilter),
+        LotSize(SymbolFilterLotSize),
+        MarketLotSize(SymbolFilterMarketLotSize),
+        MaxNumOrders(SymbolFilterMaxNumOrders),
+        MaxNumAlgoOrders(SymbolFilterMaxNumAlgoOrders),
+        PercentPrice(SymbolFilterPercentPrice),
+        /// A filter type this SDK version doesn't know yet.
+        #[serde(other)]
+        Unknown,
+    }
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
