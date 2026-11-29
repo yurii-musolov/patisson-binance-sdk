@@ -68,7 +68,9 @@ pub struct CoinNetwork {
     pub withdraw_max: Decimal,
     pub deposit_dust: Option<Decimal>,
     pub special_tips: Option<String>,
-    pub same_address: bool,
+    /// Obsolete per Binance (use `withdraw_tag`); optional so its removal
+    /// doesn't break `get_all_coins`.
+    pub same_address: Option<bool>,
     pub withdraw_integer_multiple: Option<Decimal>,
     pub withdraw_internal_min: Option<Decimal>,
     pub deposit_desc: Option<String>,
@@ -219,6 +221,8 @@ pub struct Deposit {
     pub wallet_type: u8,
     pub complete_time: Option<Timestamp>,
     pub travel_rule_status: Option<u8>,
+    /// Returned when the request sets `includeSource`.
+    pub source_address: Option<String>,
 }
 
 // ===== Withdraw history =====
@@ -301,7 +305,8 @@ pub struct Withdraw {
     pub address: String,
     pub tx_id: String,
     pub apply_time: String,
-    pub network: String,
+    /// Absent for old withdrawals.
+    pub network: Option<String>,
     pub transfer_type: u8,
     pub withdraw_order_id: Option<String>,
     pub info: Option<String>,
@@ -724,7 +729,8 @@ pub struct UserAsset {
     pub freeze: Decimal,
     pub withdrawing: Decimal,
     pub ipoable: Decimal,
-    pub btc_valuation: Decimal,
+    /// Returned when `needBtcValuation` is set.
+    pub btc_valuation: Option<Decimal>,
 }
 
 // ===== Account API trading status =====

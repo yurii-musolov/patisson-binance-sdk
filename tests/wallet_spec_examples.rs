@@ -1,13 +1,14 @@
 //! Response examples from Binance's Wallet API specification, as shipped in
-//! the official `binance-connector-rust` (commit 5ff71b4, 2026-10-01), parsed
+//! the official `binance-connector-rust` (commit 5ff71b4, 2026-10-01;
+//! `tradeFee` and `system/status` from commit 8e893c7, 2026-11-27), parsed
 //! with the SDK types. Each example must deserialize without error and
 //! without silently ignoring any field. The specification has no examples
-//! for `tradeFee`, `system/status` and the fast-withdraw switches.
+//! for the fast-withdraw switches.
 
 use binance::wallet::http::{
     AccountApiTradingStatus, AccountStatus, AssetDividendRecord, CoinInfo, Deposit, DepositAddress,
-    GetWithdrawHistoryParams, UniversalTransferHistory, UniversalTransferResult, UserAsset,
-    WalletBalance, Withdraw, WithdrawResult,
+    GetWithdrawHistoryParams, SystemStatusResult, TradeFee, UniversalTransferHistory,
+    UniversalTransferResult, UserAsset, WalletBalance, Withdraw, WithdrawResult,
 };
 use serde::de::DeserializeOwned;
 
@@ -39,6 +40,8 @@ fn responses_match_the_specification() {
     parse::<Vec<CoinInfo>>("get_all_coins.json");
     parse::<Vec<UserAsset>>("user_asset.json");
     parse::<WithdrawResult>("withdraw.json");
+    parse::<Vec<TradeFee>>("trade_fee.json");
+    parse::<SystemStatusResult>("system_status.json");
 }
 
 #[test]
