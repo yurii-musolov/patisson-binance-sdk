@@ -350,6 +350,11 @@ pub enum ExpiryReason {
     UnfilledFokOrderExpired,
     InsufficientLiquidity,
     ExecutionRulePriceRangeExceeded,
+    /// Amended down to its filled quantity or less.
+    Exhausted,
+    /// `quoteNotionalLimit` kept the remaining quantity from executing or
+    /// resting.
+    InsufficientQuoteNotionalLimit,
     /// A value this SDK version doesn't know yet. Keeps the response
     /// deserializable when Binance adds a new value; never sent in requests.
     #[serde(other, skip_serializing)]

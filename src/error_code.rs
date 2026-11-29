@@ -81,7 +81,8 @@ impl ErrorCode {
     /// Rejected by the API before reaching the matching engine, typically
     /// a filter failure (`Filter failure: PRICE_FILTER`, ...).
     pub const INVALID_MESSAGE: Self = Self(-1013);
-    /// Too many new orders: order rate limit.
+    /// Too many new orders (order rate limit), or too many orders placed
+    /// without trading (unfilled order count).
     pub const TOO_MANY_ORDERS: Self = Self(-1015);
     /// The service is no longer available.
     pub const SERVICE_SHUTTING_DOWN: Self = Self(-1016);

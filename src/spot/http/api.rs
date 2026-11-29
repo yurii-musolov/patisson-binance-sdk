@@ -43,7 +43,7 @@ pub struct GetExchangeInfoParams {
     permissions: Option<Vec<String>>,
     /// Controls whether the content of the permissionSets field is populated or not. Defaults to true
     show_permission_sets: Option<bool>,
-    /// Filters symbols that have this tradingStatus. Valid values: TRADING, HALT, BREAK
+    /// Filters symbols that have this tradingStatus. Values: TRADING, END_OF_DAY, HALT, BREAK, CANCEL_ONLY
     /// Cannot be used in combination with symbols or symbol.
     symbol_status: Option<SymbolStatus>,
 }
@@ -236,8 +236,8 @@ pub struct SOR {
 #[serde(rename_all = "camelCase")]
 pub struct GetOrderBookParams {
     symbol: String,
-    /// Default: 100; Maximum: 5000.
-    /// If limit > 5000, only 5000 entries will be returned.
+    /// Default: 100; Maximum: 7500.
+    /// If limit > 7500, only 7500 entries will be returned.
     pub(super) limit: Option<u64>,
     /// Fail with `-1220` unless the symbol has this status
     /// (`TRADING`, `HALT` or `BREAK`).
@@ -517,6 +517,11 @@ impl Kline {
         self.7
     }
     /// Number of trades
+    pub fn trade_count(&self) -> u64 {
+        self.8
+    }
+    /// Number of trades.
+    #[deprecated(note = "it is the number of trades, not an id: use `trade_count`")]
     pub fn id(&self) -> u64 {
         self.8
     }
@@ -764,6 +769,10 @@ pub struct NewOrderRequest {
     peg_offset_type: Option<PegOffsetType>,
     /// Only for test endpoint to place a new order.
     compute_commission_rates: Option<bool>,
+    /// BUY only: the most quote asset the order may spend. Not with
+    /// `quoteOrderQty` or `LIMIT_MAKER`; see `marketQuoteNotionalLimitAllowed`
+    /// / `limitQuoteNotionalLimitAllowed` in `exchangeInfo`.
+    quote_notional_limit: Option<Decimal>,
 }
 
 impl NewOrderRequest {
@@ -794,7 +803,15 @@ impl NewOrderRequest {
             peg_offset_value: None,
             peg_offset_type: None,
             compute_commission_rates: None,
+            quote_notional_limit: None,
         }
+    }
+
+    /// BUY only: the most quote asset the order may spend
+    /// (`quoteNotionalLimit`).
+    pub fn quote_notional_limit(mut self, value: Decimal) -> Self {
+        self.quote_notional_limit = Some(value);
+        self
     }
 
     pub fn peg_price_type(mut self, value: PegPriceType) -> Self {
@@ -1001,7 +1018,11 @@ pub struct NewOrderResponseResult {
     #[serde(rename = "type")]
     pub order_type: OrderType,
     pub side: OrderSide,
-    pub working_time: Timestamp,
+    /// When the order started working on the book; `None` while it isn't
+    /// yet (Binance sends `-1`, e.g. an untriggered stop or a pending
+    /// order-list leg).
+    #[serde(deserialize_with = "crate::serde::timestamp_or_unset")]
+    pub working_time: Option<Timestamp>,
     pub self_trade_prevention_mode: STPMode,
     /// Quantity for the iceberg order
     /// Appears only if the parameter icebergQty was sent in the request.
@@ -1043,6 +1064,12 @@ pub struct NewOrderResponseResult {
     pub peg_offset_value: Option<i64>,
     /// Only for pegged orders, once determined.
     pub pegged_price: Option<Decimal>,
+    /// Maximum quote-asset notional the order may consume. Appears only if
+    /// the order was placed with `quoteNotionalLimit`.
+    pub quote_notional_limit: Option<Decimal>,
+    /// Appears if the account is in a trade group and there was a prevented
+    /// match.
+    pub trade_group_id: Option<i64>,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -1064,7 +1091,11 @@ pub struct NewOrderResponseFull {
     #[serde(rename = "type")]
     pub order_type: OrderType,
     pub side: OrderSide,
-    pub working_time: Timestamp,
+    /// When the order started working on the book; `None` while it isn't
+    /// yet (Binance sends `-1`, e.g. an untriggered stop or a pending
+    /// order-list leg).
+    #[serde(deserialize_with = "crate::serde::timestamp_or_unset")]
+    pub working_time: Option<Timestamp>,
     pub self_trade_prevention_mode: STPMode,
     pub fills: Vec<OrderFill>,
     /// Quantity for the iceberg order
@@ -1107,6 +1138,31 @@ pub struct NewOrderResponseFull {
     pub peg_offset_value: Option<i64>,
     /// Only for pegged orders, once determined.
     pub pegged_price: Option<Decimal>,
+    /// Maximum quote-asset notional the order may consume. Appears only if
+    /// the order was placed with `quoteNotionalLimit`.
+    pub quote_notional_limit: Option<Decimal>,
+    /// Appears if the account is in a trade group and there was a prevented
+    /// match.
+    pub trade_group_id: Option<i64>,
+    /// Matches prevented by self-trade prevention; appears only if there
+    /// was one.
+    pub prevented_matches: Option<Vec<PreventedMatch>>,
+}
+
+/// One entry of a FULL order response's `preventedMatches`.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PreventedMatch {
+    pub prevented_match_id: i64,
+    pub maker_order_id: i64,
+    pub price: Decimal,
+    /// Appears if the STP mode is `EXPIRE_TAKER` or `EXPIRE_BOTH`.
+    pub taker_prevented_quantity: Option<Decimal>,
+    /// Appears if the STP mode is `EXPIRE_MAKER` or `EXPIRE_BOTH`.
+    pub maker_prevented_quantity: Option<Decimal>,
+    /// The STP mode the engine applied, when it differs from the order's
+    /// own `selfTradePreventionMode`.
+    pub effective_self_trade_prevention_mode: Option<STPMode>,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -1158,7 +1214,8 @@ pub struct Discount {
     pub enabled_for_account: bool,
     pub enabled_for_symbol: bool,
     pub discount_asset: String,
-    /// Standard commission is reduced by this rate when paying commission in BNB.
+    /// Multiplier on the standard commission when paying it in BNB
+    /// (`0.75`: 75% of the standard commission is charged).
     pub discount: Decimal,
 }
 
@@ -1295,7 +1352,11 @@ pub struct Order {
     pub time: Timestamp,
     pub update_time: Timestamp,
     pub is_working: bool,
-    pub working_time: Timestamp,
+    /// When the order started working on the book; `None` while it isn't
+    /// yet (Binance sends `-1`, e.g. an untriggered stop or a pending
+    /// order-list leg).
+    #[serde(deserialize_with = "crate::serde::timestamp_or_unset")]
+    pub working_time: Option<Timestamp>,
     pub orig_quote_order_qty: Decimal,
     pub self_trade_prevention_mode: STPMode,
     /// Only for expired orders.
@@ -1308,6 +1369,25 @@ pub struct Order {
     pub peg_offset_value: Option<i64>,
     /// Only for pegged orders, once determined.
     pub pegged_price: Option<Decimal>,
+    /// Appears only if the order expired due to STP.
+    pub prevented_match_id: Option<i64>,
+    /// Appears only if the order expired due to STP.
+    pub prevented_quantity: Option<Decimal>,
+    /// Appears if the parameter was populated in the request.
+    pub strategy_id: Option<i64>,
+    /// Appears if the parameter was populated in the request.
+    pub strategy_type: Option<i64>,
+    /// Appears for trailing stop orders.
+    pub trailing_delta: Option<i64>,
+    /// Appears only for trailing stop orders (`-1` until active).
+    pub trailing_time: Option<i64>,
+    /// Appears for orders placed with SOR.
+    pub used_sor: Option<bool>,
+    /// Appears for orders placed with SOR.
+    pub working_floor: Option<WorkingFloor>,
+    /// Maximum quote-asset notional the order may consume. Appears only if
+    /// the order was placed with `quoteNotionalLimit`.
+    pub quote_notional_limit: Option<Decimal>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -1389,6 +1469,33 @@ pub struct CanceledOrder {
     pub trailing_delta: Option<i64>,
     pub iceberg_qty: Option<Decimal>,
     pub self_trade_prevention_mode: Option<STPMode>,
+    /// Appears only if the order expired due to STP.
+    pub prevented_match_id: Option<i64>,
+    /// Appears only if the order expired due to STP.
+    pub prevented_quantity: Option<Decimal>,
+    /// Appears if the parameter was populated in the request.
+    pub strategy_id: Option<i64>,
+    /// Appears if the parameter was populated in the request.
+    pub strategy_type: Option<i64>,
+    /// Appears only for trailing stop orders (`-1` until active).
+    pub trailing_time: Option<i64>,
+    /// Appears for orders placed with SOR.
+    pub used_sor: Option<bool>,
+    /// Appears for orders placed with SOR.
+    pub working_floor: Option<WorkingFloor>,
+    /// Only for expired orders.
+    pub expiry_reason: Option<ExpiryReason>,
+    /// Only for pegged orders.
+    pub peg_price_type: Option<PegPriceType>,
+    /// Only for pegged orders, if requested.
+    pub peg_offset_type: Option<PegOffsetType>,
+    /// Only for pegged orders, if requested.
+    pub peg_offset_value: Option<i64>,
+    /// Only for pegged orders, once determined.
+    pub pegged_price: Option<Decimal>,
+    /// Maximum quote-asset notional the order may consume. Appears only if
+    /// the order was placed with `quoteNotionalLimit`.
+    pub quote_notional_limit: Option<Decimal>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -1418,6 +1525,7 @@ impl CancelOpenOrdersParams {
 /// that case as an order-list-shaped object instead of a plain order, with no
 /// `orderId`/`price`/`status` at the top level.
 #[derive(Debug, PartialEq)]
+#[allow(clippy::large_enum_variant)]
 pub enum CanceledOrderOrList {
     Order(CanceledOrder),
     OrderList(CanceledOrderList),
@@ -2023,6 +2131,8 @@ mod tests {
             "selfTradePreventionMode": "NONE"
         }"#;
         let response = NewOrderResponseResult {
+            quote_notional_limit: None,
+            trade_group_id: None,
             expiry_reason: None,
             peg_price_type: None,
             peg_offset_type: None,
@@ -2042,7 +2152,7 @@ mod tests {
             time_in_force: TimeInForce::GTC,
             order_type: OrderType::Market,
             side: OrderSide::SELL,
-            working_time: 1507725176595,
+            working_time: Some(1507725176595),
             self_trade_prevention_mode: STPMode::None,
             iceberg_qty: None,
             prevented_match_id: None,
@@ -2120,6 +2230,9 @@ mod tests {
             ]
         }"#;
         let response = NewOrderResponseFull {
+            prevented_matches: None,
+            quote_notional_limit: None,
+            trade_group_id: None,
             expiry_reason: None,
             peg_price_type: None,
             peg_offset_type: None,
@@ -2139,7 +2252,7 @@ mod tests {
             time_in_force: TimeInForce::GTC,
             order_type: OrderType::Market,
             side: OrderSide::SELL,
-            working_time: 1507725176595,
+            working_time: Some(1507725176595),
             self_trade_prevention_mode: STPMode::None,
             fills: vec![
                 OrderFill {
@@ -2352,6 +2465,15 @@ mod tests {
             "selfTradePreventionMode": "NONE"
         }"#;
         let expected = Order {
+            prevented_match_id: None,
+            prevented_quantity: None,
+            strategy_id: None,
+            strategy_type: None,
+            trailing_delta: None,
+            trailing_time: None,
+            used_sor: None,
+            working_floor: None,
+            quote_notional_limit: None,
             expiry_reason: None,
             peg_price_type: None,
             peg_offset_type: None,
@@ -2374,7 +2496,7 @@ mod tests {
             time: 1499827319559,
             update_time: 1499827319559,
             is_working: true,
-            working_time: 1499827319559,
+            working_time: Some(1499827319559),
             orig_quote_order_qty: dec!(0.000000),
             self_trade_prevention_mode: STPMode::None,
         };
@@ -2491,6 +2613,19 @@ mod tests {
             "selfTradePreventionMode": "NONE"
         }"#;
         let expected = CanceledOrder {
+            prevented_match_id: None,
+            prevented_quantity: None,
+            strategy_id: None,
+            strategy_type: None,
+            trailing_time: None,
+            used_sor: None,
+            working_floor: None,
+            expiry_reason: None,
+            peg_price_type: None,
+            peg_offset_type: None,
+            peg_offset_value: None,
+            pegged_price: None,
+            quote_notional_limit: None,
             orig_quote_order_qty: None,
             symbol: String::from("LTCBTC"),
             orig_client_order_id: String::from("myOrder1"),
