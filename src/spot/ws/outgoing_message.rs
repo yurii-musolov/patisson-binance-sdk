@@ -239,6 +239,9 @@ impl fmt::Display for PartialBookDepthLevels {
 /// Update Speed: 1000ms or 100ms
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq)]
 pub enum PartialBookDepthUpdateSpeed {
+    /// `@1000ms`: the default speed spelled out. The docs only list the
+    /// name without a suffix, but the server accepts this one too (checked
+    /// 2026-11-29); `None` sends the documented form.
     #[serde(rename = "1000ms")]
     Speed1000ms,
     #[serde(rename = "100ms")]
@@ -258,6 +261,9 @@ impl fmt::Display for PartialBookDepthUpdateSpeed {
 /// Update Speed: 1000ms or 100ms
 #[derive(Debug, Deserialize, Serialize, Clone, PartialEq)]
 pub enum DiffDepthUpdateSpeed {
+    /// `@1000ms`: the default speed spelled out. The docs only list the
+    /// name without a suffix, but the server accepts this one too (checked
+    /// 2026-11-29); `None` sends the documented form.
     #[serde(rename = "1000ms")]
     Speed1000ms,
     #[serde(rename = "100ms")]
