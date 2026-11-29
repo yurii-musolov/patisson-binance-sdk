@@ -54,23 +54,24 @@ pub struct ExchangeAsset {
     pub auto_asset_exchange: Option<Decimal>,
 }
 
-/// Symbol trading rule from `exchangeInfo`, tagged by `filterType`. Shapes
-/// taken from a live `/fapi/v1/exchangeInfo` response (2026-10-04).
-#[derive(Debug, Deserialize, PartialEq)]
-#[cfg_attr(test, derive(serde::Serialize))]
-#[serde(tag = "filterType", rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum SymbolFilter {
-    PriceFilter(SymbolFilterPriceFilter),
-    LotSize(SymbolFilterLotSize),
-    MarketLotSize(SymbolFilterLotSize),
-    MaxNumOrders(SymbolFilterLimit),
-    MaxNumAlgoOrders(SymbolFilterLimit),
-    MinNotional(SymbolFilterMinNotional),
-    PercentPrice(SymbolFilterPercentPrice),
-    PositionRiskControl(SymbolFilterPositionRiskControl),
-    /// A filter type this SDK version doesn't know yet.
-    #[serde(other)]
-    Unknown,
+crate::serde::internally_tagged! {
+    tag = "filterType", remote = "SymbolFilter", serde(rename_all = "SCREAMING_SNAKE_CASE");
+    /// Symbol trading rule from `exchangeInfo`, tagged by `filterType`. Shapes
+    /// taken from a live `/fapi/v1/exchangeInfo` response (2026-10-04).
+    #[derive(Debug, PartialEq)]
+    pub enum SymbolFilter {
+        PriceFilter(SymbolFilterPriceFilter),
+        LotSize(SymbolFilterLotSize),
+        MarketLotSize(SymbolFilterLotSize),
+        MaxNumOrders(SymbolFilterLimit),
+        MaxNumAlgoOrders(SymbolFilterLimit),
+        MinNotional(SymbolFilterMinNotional),
+        PercentPrice(SymbolFilterPercentPrice),
+        PositionRiskControl(SymbolFilterPositionRiskControl),
+        /// A filter type this SDK version doesn't know yet.
+        #[serde(other)]
+        Unknown,
+    }
 }
 
 #[derive(Debug, Deserialize, PartialEq)]

@@ -15,14 +15,18 @@ use crate::{
     ws::ReceivedMessage,
 };
 
-#[derive(PartialEq, Deserialize, Debug)]
-#[serde(untagged)]
+#[derive(PartialEq, Debug)]
 #[allow(clippy::large_enum_variant)]
 pub enum IncomingMessage {
     CombinedStream(CombinedStreamMessage<StreamMessage>),
     Stream(StreamMessage),
     Response(ResponseMessage),
 }
+crate::serde::untagged!(IncomingMessage {
+    CombinedStream(CombinedStreamMessage<StreamMessage>) if "stream",
+    Stream(StreamMessage) if "e",
+    Response(ResponseMessage),
+});
 
 impl ReceivedMessage for IncomingMessage {
     fn server_shutdown_event_time(&self) -> Option<u64> {
@@ -52,23 +56,25 @@ pub struct CombinedStreamMessage<T> {
     pub data: T,
 }
 
-#[derive(PartialEq, Deserialize, Debug)]
-#[serde(tag = "e")]
-pub enum StreamMessage {
-    #[serde(rename = "aggTrade")]
-    AggTrade(AggTradeMsg),
-    #[serde(rename = "kline")]
-    Kline(KlineMsg),
-    /// Binance renamed the event to `IndexUpdate` (2026-06); the old name is
-    /// still accepted.
-    #[serde(rename = "IndexUpdate", alias = "indexPriceUpdate")]
-    IndexPriceUpdate(IndexPriceUpdateMsg),
-    #[serde(rename = "markPriceUpdate")]
-    MarkPriceUpdate(MarkPriceUpdateMsg),
-    #[serde(rename = "forceOrder")]
-    ForceOrder(ForceOrderMsg),
-    #[serde(rename = "depthUpdate")]
-    DepthUpdate(DepthUpdateMsg),
+crate::serde::internally_tagged! {
+    tag = "e", remote = "StreamMessage";
+    #[derive(PartialEq, Debug)]
+    pub enum StreamMessage {
+        #[serde(rename = "aggTrade")]
+        AggTrade(AggTradeMsg),
+        #[serde(rename = "kline")]
+        Kline(KlineMsg),
+        /// Binance renamed the event to `IndexUpdate` (2026-06); the old name is
+        /// still accepted.
+        #[serde(rename = "IndexUpdate", alias = "indexPriceUpdate")]
+        IndexPriceUpdate(IndexPriceUpdateMsg),
+        #[serde(rename = "markPriceUpdate")]
+        MarkPriceUpdate(MarkPriceUpdateMsg),
+        #[serde(rename = "forceOrder")]
+        ForceOrder(ForceOrderMsg),
+        #[serde(rename = "depthUpdate")]
+        DepthUpdate(DepthUpdateMsg),
+    }
 }
 
 #[derive(PartialEq, Deserialize, Debug)]

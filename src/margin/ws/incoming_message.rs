@@ -18,22 +18,24 @@ use crate::{
     ws::ReceivedMessage,
 };
 
-/// Top-level frame received on a margin user data stream. The wire format is
-/// internally tagged by the `e` (event) field.
-#[derive(PartialEq, Deserialize, Debug)]
-#[serde(tag = "e")]
-#[allow(clippy::large_enum_variant)]
-pub enum IncomingMessage {
-    #[serde(rename = "outboundAccountPosition")]
-    OutboundAccountPosition(OutboundAccountPositionEvent),
-    #[serde(rename = "balanceUpdate")]
-    BalanceUpdate(BalanceUpdateEvent),
-    #[serde(rename = "executionReport")]
-    ExecutionReport(ExecutionReportEvent),
-    /// The listenKey expired: the stream stops delivering events until a
-    /// new key is created and a new connection opened.
-    #[serde(rename = "listenKeyExpired")]
-    ListenKeyExpired(ListenKeyExpiredEvent),
+crate::serde::internally_tagged! {
+    tag = "e", remote = "IncomingMessage";
+    /// Top-level frame received on a margin user data stream. The wire format is
+    /// internally tagged by the `e` (event) field.
+    #[derive(PartialEq, Debug)]
+    #[allow(clippy::large_enum_variant)]
+    pub enum IncomingMessage {
+        #[serde(rename = "outboundAccountPosition")]
+        OutboundAccountPosition(OutboundAccountPositionEvent),
+        #[serde(rename = "balanceUpdate")]
+        BalanceUpdate(BalanceUpdateEvent),
+        #[serde(rename = "executionReport")]
+        ExecutionReport(ExecutionReportEvent),
+        /// The listenKey expired: the stream stops delivering events until a
+        /// new key is created and a new connection opened.
+        #[serde(rename = "listenKeyExpired")]
+        ListenKeyExpired(ListenKeyExpiredEvent),
+    }
 }
 
 /// `Debug` redacts the listenKey: it grants read access to the account's

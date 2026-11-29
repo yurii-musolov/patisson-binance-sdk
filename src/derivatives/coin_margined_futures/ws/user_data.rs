@@ -21,35 +21,37 @@ use crate::{
     ws::ReceivedMessage,
 };
 
-/// A frame of the user data stream, tagged by the `e` (event type) field.
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(tag = "e")]
-#[allow(clippy::large_enum_variant)]
-pub enum UserDataMessage {
-    /// An order was created, changed, filled, canceled or expired.
-    #[serde(rename = "ORDER_TRADE_UPDATE")]
-    OrderTradeUpdate(OrderTradeUpdateEvent),
-    /// Balances and positions changed.
-    #[serde(rename = "ACCOUNT_UPDATE")]
-    AccountUpdate(AccountUpdateEvent),
-    /// Cross positions are close to liquidation.
-    #[serde(rename = "MARGIN_CALL")]
-    MarginCall(MarginCallEvent),
-    /// Leverage changed.
-    #[serde(rename = "ACCOUNT_CONFIG_UPDATE")]
-    AccountConfigUpdate(AccountConfigUpdateEvent),
-    /// A trading strategy changed state.
-    #[serde(rename = "STRATEGY_UPDATE")]
-    StrategyUpdate(StrategyUpdateEvent),
-    /// A grid strategy's position changed.
-    #[serde(rename = "GRID_UPDATE")]
-    GridUpdate(GridUpdateEvent),
-    /// The listenKey expired: create a new one and reconnect.
-    #[serde(rename = "listenKeyExpired")]
-    ListenKeyExpired(ListenKeyExpiredEvent),
-    /// An event type this SDK version doesn't model yet.
-    #[serde(other)]
-    Unknown,
+crate::serde::internally_tagged! {
+    tag = "e", remote = "UserDataMessage";
+    /// A frame of the user data stream, tagged by the `e` (event type) field.
+    #[derive(Debug, PartialEq)]
+    #[allow(clippy::large_enum_variant)]
+    pub enum UserDataMessage {
+        /// An order was created, changed, filled, canceled or expired.
+        #[serde(rename = "ORDER_TRADE_UPDATE")]
+        OrderTradeUpdate(OrderTradeUpdateEvent),
+        /// Balances and positions changed.
+        #[serde(rename = "ACCOUNT_UPDATE")]
+        AccountUpdate(AccountUpdateEvent),
+        /// Cross positions are close to liquidation.
+        #[serde(rename = "MARGIN_CALL")]
+        MarginCall(MarginCallEvent),
+        /// Leverage changed.
+        #[serde(rename = "ACCOUNT_CONFIG_UPDATE")]
+        AccountConfigUpdate(AccountConfigUpdateEvent),
+        /// A trading strategy changed state.
+        #[serde(rename = "STRATEGY_UPDATE")]
+        StrategyUpdate(StrategyUpdateEvent),
+        /// A grid strategy's position changed.
+        #[serde(rename = "GRID_UPDATE")]
+        GridUpdate(GridUpdateEvent),
+        /// The listenKey expired: create a new one and reconnect.
+        #[serde(rename = "listenKeyExpired")]
+        ListenKeyExpired(ListenKeyExpiredEvent),
+        /// An event type this SDK version doesn't model yet.
+        #[serde(other)]
+        Unknown,
+    }
 }
 
 impl ReceivedMessage for UserDataMessage {

@@ -15,8 +15,7 @@ use crate::{
     ws::ReceivedMessage,
 };
 
-#[derive(PartialEq, Deserialize, Debug)]
-#[serde(untagged)]
+#[derive(PartialEq, Debug)]
 #[allow(clippy::large_enum_variant)]
 pub enum IncomingMessage {
     CombinedStream(CombinedStreamMessage<StreamMessage>),
@@ -29,6 +28,14 @@ pub enum IncomingMessage {
     Error(ErrorMessage),
     Response(ResponseMessage), // last.
 }
+crate::serde::untagged!(IncomingMessage {
+    CombinedStream(CombinedStreamMessage<StreamMessage>) if "stream",
+    CombinedPartialBookDepth(CombinedStreamMessage<PartialBookDepthMsg>) if "stream",
+    Stream(StreamMessage) if "e",
+    PartialBookDepth(PartialBookDepthMsg) if "lastUpdateId",
+    Error(ErrorMessage) if "error",
+    Response(ResponseMessage),
+});
 
 impl ReceivedMessage for IncomingMessage {
     fn server_shutdown_event_time(&self) -> Option<u64> {
@@ -66,21 +73,23 @@ pub struct CombinedStreamMessage<T> {
     pub data: T,
 }
 
-#[derive(PartialEq, Deserialize, Debug)]
-#[serde(tag = "e")]
-pub enum StreamMessage {
-    #[serde(rename = "aggTrade")]
-    AggTrade(AggTradeMsg),
-    #[serde(rename = "trade")]
-    Trade(TradeMsg),
-    #[serde(rename = "kline")]
-    Kline(KlineMsg),
-    #[serde(rename = "24hrMiniTicker")]
-    MiniTicker24(MiniTicker24Msg),
-    #[serde(rename = "depthUpdate")]
-    DepthUpdate(DepthUpdateMsg),
-    #[serde(rename = "serverShutdown")]
-    ServerShutdown(ServerShutdownMsg),
+crate::serde::internally_tagged! {
+    tag = "e", remote = "StreamMessage";
+    #[derive(PartialEq, Debug)]
+    pub enum StreamMessage {
+        #[serde(rename = "aggTrade")]
+        AggTrade(AggTradeMsg),
+        #[serde(rename = "trade")]
+        Trade(TradeMsg),
+        #[serde(rename = "kline")]
+        Kline(KlineMsg),
+        #[serde(rename = "24hrMiniTicker")]
+        MiniTicker24(MiniTicker24Msg),
+        #[serde(rename = "depthUpdate")]
+        DepthUpdate(DepthUpdateMsg),
+        #[serde(rename = "serverShutdown")]
+        ServerShutdown(ServerShutdownMsg),
+    }
 }
 
 /// The Aggregate Trade Streams push trade information that is aggregated for a single taker order.

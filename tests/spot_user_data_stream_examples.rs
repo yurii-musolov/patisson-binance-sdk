@@ -21,11 +21,8 @@ fn parse(name: &str) -> IncomingMessage {
         env!("CARGO_MANIFEST_DIR")
     );
     let json = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    let mut ignored = Vec::new();
-    let mut track = |path: serde_ignored::Path| ignored.push(path.to_string());
-    let de = &mut serde_json::Deserializer::from_str(&json);
-    let value =
-        serde_ignored::deserialize(de, &mut track).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let (value, ignored) =
+        binance::__private::unmodelled_fields(&json).unwrap_or_else(|e| panic!("{name}: {e}"));
     assert!(
         ignored.is_empty(),
         "{name}: fields not modelled: {ignored:?}"
@@ -33,9 +30,8 @@ fn parse(name: &str) -> IncomingMessage {
     value
 }
 
-/// `serde_ignored` can't see through the `e`-tagged `UserDataEvent` (serde
-/// buffers its content), so the strict check also parses the event struct
-/// `S` on its own; only the `e` tag may be left over.
+/// Strict check of the event struct `S` on its own (only the `e` tag may be
+/// left over), then of the whole frame through `UserDataEvent`.
 fn strict_event<S: serde::de::DeserializeOwned>(name: &str) -> UserDataEvent {
     let path = format!(
         "{}/tests/fixtures/spot_user_data/{name}",
@@ -44,10 +40,8 @@ fn strict_event<S: serde::de::DeserializeOwned>(name: &str) -> UserDataEvent {
     let json: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     let inner = json["event"].to_string();
-    let mut ignored = Vec::new();
-    let mut track = |path: serde_ignored::Path| ignored.push(path.to_string());
-    let de = &mut serde_json::Deserializer::from_str(&inner);
-    let _: S = serde_ignored::deserialize(de, &mut track).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let (_, mut ignored): (S, _) =
+        binance::__private::unmodelled_fields(&inner).unwrap_or_else(|e| panic!("{name}: {e}"));
     ignored.retain(|p| p != "e");
     assert!(
         ignored.is_empty(),

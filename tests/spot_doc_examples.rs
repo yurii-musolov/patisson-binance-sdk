@@ -29,11 +29,8 @@ fn fixture(name: &str) -> String {
 /// Deserialize `name` as `T`, failing on errors and on ignored fields.
 fn parse<T: DeserializeOwned>(name: &str) -> T {
     let json = fixture(name);
-    let mut ignored = Vec::new();
-    let mut track = |path: serde_ignored::Path| ignored.push(path.to_string());
-    let de = &mut serde_json::Deserializer::from_str(&json);
-    let value =
-        serde_ignored::deserialize(de, &mut track).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let (value, ignored) =
+        binance::__private::unmodelled_fields(&json).unwrap_or_else(|e| panic!("{name}: {e}"));
     assert!(
         ignored.is_empty(),
         "{name}: fields not modelled: {ignored:?}"
@@ -160,16 +157,12 @@ mod ws {
     };
     use serde::de::DeserializeOwned;
 
-    /// `serde_ignored` can't see through the `e`-tagged `StreamMessage`
-    /// (serde buffers its content), so each event struct is also parsed on
-    /// its own; only the `e` tag may be left over.
+    /// Each event struct parsed on its own; only the `e` tag may be left
+    /// over. (`IncomingMessage` is checked strictly as a whole below.)
     fn strict<T: DeserializeOwned>(name: &str) {
         let json = fixture(name);
-        let mut ignored = Vec::new();
-        let mut track = |path: serde_ignored::Path| ignored.push(path.to_string());
-        let de = &mut serde_json::Deserializer::from_str(&json);
-        let _: T =
-            serde_ignored::deserialize(de, &mut track).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let (_, mut ignored): (T, _) =
+            binance::__private::unmodelled_fields(&json).unwrap_or_else(|e| panic!("{name}: {e}"));
         ignored.retain(|p| p != "e");
         assert!(
             ignored.is_empty(),

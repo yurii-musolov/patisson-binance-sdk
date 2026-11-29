@@ -10,13 +10,16 @@ use super::UserDataEvent;
 
 /// A frame received on a WebSocket API connection: an event pushed for a
 /// subscription, or the response to a request.
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 #[allow(clippy::large_enum_variant)]
 pub enum IncomingMessage {
     Event(EventMessage),
     Response(ResponseMessage),
 }
+crate::serde::untagged!(IncomingMessage {
+    Event(EventMessage) if "event",
+    Response(ResponseMessage),
+});
 
 impl ReceivedMessage for IncomingMessage {
     fn server_shutdown_event_time(&self) -> Option<u64> {

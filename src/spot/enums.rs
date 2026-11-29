@@ -297,33 +297,34 @@ pub enum SecurityType {
     Unknown,
 }
 
-/// Exchange-wide filter from `exchangeInfo.exchangeFilters`.
-///
-/// Symbol-level filters (`PRICE_FILTER`, `LOT_SIZE`, ...) live in
-/// [`crate::spot::http::Filter`].
-#[derive(Debug, Deserialize, PartialEq)]
-#[cfg_attr(test, derive(serde::Serialize))]
-#[serde(tag = "filterType")]
-pub enum ExchangeFilter {
-    /// Maximum number of orders an account may have open across all symbols.
-    #[serde(rename = "EXCHANGE_MAX_NUM_ORDERS", rename_all = "camelCase")]
-    ExchangeMaxNumOrders { max_num_orders: u64 },
-    /// Maximum number of algo orders (`STOP_LOSS`, `TAKE_PROFIT`, ...) an
-    /// account may have open across all symbols.
-    #[serde(rename = "EXCHANGE_MAX_NUM_ALGO_ORDERS", rename_all = "camelCase")]
-    ExchangeMaxNumAlgoOrders { max_num_algo_orders: u64 },
-    /// Maximum number of iceberg orders an account may have open across all
-    /// symbols.
-    #[serde(rename = "EXCHANGE_MAX_NUM_ICEBERG_ORDERS", rename_all = "camelCase")]
-    ExchangeMaxNumIcebergOrders { max_num_iceberg_orders: u64 },
-    /// Maximum number of order lists an account may have open across all
-    /// symbols.
-    #[serde(rename = "EXCHANGE_MAX_NUM_ORDER_LISTS", rename_all = "camelCase")]
-    ExchangeMaxNumOrderLists { max_num_order_lists: u64 },
-    /// Catch-all for exchange filter types not yet modelled, so a new filter
-    /// doesn't break `exchangeInfo` deserialization.
-    #[serde(other)]
-    Unknown,
+crate::serde::internally_tagged! {
+    tag = "filterType", remote = "ExchangeFilter";
+    /// Exchange-wide filter from `exchangeInfo.exchangeFilters`.
+    ///
+    /// Symbol-level filters (`PRICE_FILTER`, `LOT_SIZE`, ...) live in
+    /// [`crate::spot::http::Filter`].
+    #[derive(Debug, PartialEq)]
+    pub enum ExchangeFilter {
+        /// Maximum number of orders an account may have open across all symbols.
+        #[serde(rename = "EXCHANGE_MAX_NUM_ORDERS", rename_all = "camelCase")]
+        ExchangeMaxNumOrders { max_num_orders: u64 },
+        /// Maximum number of algo orders (`STOP_LOSS`, `TAKE_PROFIT`, ...) an
+        /// account may have open across all symbols.
+        #[serde(rename = "EXCHANGE_MAX_NUM_ALGO_ORDERS", rename_all = "camelCase")]
+        ExchangeMaxNumAlgoOrders { max_num_algo_orders: u64 },
+        /// Maximum number of iceberg orders an account may have open across all
+        /// symbols.
+        #[serde(rename = "EXCHANGE_MAX_NUM_ICEBERG_ORDERS", rename_all = "camelCase")]
+        ExchangeMaxNumIcebergOrders { max_num_iceberg_orders: u64 },
+        /// Maximum number of order lists an account may have open across all
+        /// symbols.
+        #[serde(rename = "EXCHANGE_MAX_NUM_ORDER_LISTS", rename_all = "camelCase")]
+        ExchangeMaxNumOrderLists { max_num_order_lists: u64 },
+        /// Catch-all for exchange filter types not yet modelled, so a new filter
+        /// doesn't break `exchangeInfo` deserialization.
+        #[serde(other)]
+        Unknown,
+    }
 }
 
 #[derive(Debug, Deserialize, Serialize, PartialEq)]

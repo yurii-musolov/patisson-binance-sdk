@@ -22,44 +22,46 @@ use crate::{
     ws::ReceivedMessage,
 };
 
-/// A frame of the user data stream, tagged by the `e` (event type) field.
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(tag = "e")]
-#[allow(clippy::large_enum_variant)]
-pub enum UserDataMessage {
-    /// An order was created, changed, filled, canceled or expired.
-    #[serde(rename = "ORDER_TRADE_UPDATE")]
-    OrderTradeUpdate(OrderTradeUpdateEvent),
-    /// A shorter, lower-latency trade report for each fill.
-    #[serde(rename = "TRADE_LITE")]
-    TradeLite(TradeLiteEvent),
-    /// Balances and positions changed.
-    #[serde(rename = "ACCOUNT_UPDATE")]
-    AccountUpdate(AccountUpdateEvent),
-    /// Cross positions are close to liquidation.
-    #[serde(rename = "MARGIN_CALL")]
-    MarginCall(MarginCallEvent),
-    /// Leverage or Multi-Assets mode changed.
-    #[serde(rename = "ACCOUNT_CONFIG_UPDATE")]
-    AccountConfigUpdate(AccountConfigUpdateEvent),
-    /// An algo (conditional) order changed; see the Algo service endpoints.
-    #[serde(rename = "ALGO_UPDATE")]
-    AlgoUpdate(AlgoUpdateEvent),
-    /// A triggered conditional order was rejected.
-    #[serde(rename = "CONDITIONAL_ORDER_TRIGGER_REJECT")]
-    ConditionalOrderTriggerReject(ConditionalOrderTriggerRejectEvent),
-    /// A trading strategy changed state.
-    #[serde(rename = "STRATEGY_UPDATE")]
-    StrategyUpdate(StrategyUpdateEvent),
-    /// A grid strategy's position changed.
-    #[serde(rename = "GRID_UPDATE")]
-    GridUpdate(GridUpdateEvent),
-    /// The listenKey expired: create a new one and reconnect.
-    #[serde(rename = "listenKeyExpired")]
-    ListenKeyExpired(ListenKeyExpiredEvent),
-    /// An event type this SDK version doesn't model yet.
-    #[serde(other)]
-    Unknown,
+crate::serde::internally_tagged! {
+    tag = "e", remote = "UserDataMessage";
+    /// A frame of the user data stream, tagged by the `e` (event type) field.
+    #[derive(Debug, PartialEq)]
+    #[allow(clippy::large_enum_variant)]
+    pub enum UserDataMessage {
+        /// An order was created, changed, filled, canceled or expired.
+        #[serde(rename = "ORDER_TRADE_UPDATE")]
+        OrderTradeUpdate(OrderTradeUpdateEvent),
+        /// A shorter, lower-latency trade report for each fill.
+        #[serde(rename = "TRADE_LITE")]
+        TradeLite(TradeLiteEvent),
+        /// Balances and positions changed.
+        #[serde(rename = "ACCOUNT_UPDATE")]
+        AccountUpdate(AccountUpdateEvent),
+        /// Cross positions are close to liquidation.
+        #[serde(rename = "MARGIN_CALL")]
+        MarginCall(MarginCallEvent),
+        /// Leverage or Multi-Assets mode changed.
+        #[serde(rename = "ACCOUNT_CONFIG_UPDATE")]
+        AccountConfigUpdate(AccountConfigUpdateEvent),
+        /// An algo (conditional) order changed; see the Algo service endpoints.
+        #[serde(rename = "ALGO_UPDATE")]
+        AlgoUpdate(AlgoUpdateEvent),
+        /// A triggered conditional order was rejected.
+        #[serde(rename = "CONDITIONAL_ORDER_TRIGGER_REJECT")]
+        ConditionalOrderTriggerReject(ConditionalOrderTriggerRejectEvent),
+        /// A trading strategy changed state.
+        #[serde(rename = "STRATEGY_UPDATE")]
+        StrategyUpdate(StrategyUpdateEvent),
+        /// A grid strategy's position changed.
+        #[serde(rename = "GRID_UPDATE")]
+        GridUpdate(GridUpdateEvent),
+        /// The listenKey expired: create a new one and reconnect.
+        #[serde(rename = "listenKeyExpired")]
+        ListenKeyExpired(ListenKeyExpiredEvent),
+        /// An event type this SDK version doesn't model yet.
+        #[serde(other)]
+        Unknown,
+    }
 }
 
 impl ReceivedMessage for UserDataMessage {

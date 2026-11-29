@@ -15,31 +15,33 @@ use crate::{
     },
 };
 
-/// An account event, internally tagged by `e`.
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(tag = "e")]
-#[allow(clippy::large_enum_variant)]
-pub enum UserDataEvent {
-    #[serde(rename = "outboundAccountPosition")]
-    OutboundAccountPosition(OutboundAccountPosition),
-    #[serde(rename = "balanceUpdate")]
-    BalanceUpdate(BalanceUpdate),
-    #[serde(rename = "executionReport")]
-    ExecutionReport(ExecutionReport),
-    #[serde(rename = "listStatus")]
-    ListStatus(ListStatus),
-    #[serde(rename = "externalLockUpdate")]
-    ExternalLockUpdate(ExternalLockUpdate),
-    /// The subscription ended (unsubscribed, or its session logged out).
-    #[serde(rename = "eventStreamTerminated")]
-    EventStreamTerminated(EventStreamTerminated),
-    /// The server is about to shut down; reconnect (sent without a
-    /// `subscriptionId`).
-    #[serde(rename = "serverShutdown")]
-    ServerShutdown(EventStreamTerminated),
-    /// An event type this SDK version doesn't know yet.
-    #[serde(other)]
-    Unknown,
+crate::serde::internally_tagged! {
+    tag = "e", remote = "UserDataEvent";
+    /// An account event, internally tagged by `e`.
+    #[derive(Debug, PartialEq)]
+    #[allow(clippy::large_enum_variant)]
+    pub enum UserDataEvent {
+        #[serde(rename = "outboundAccountPosition")]
+        OutboundAccountPosition(OutboundAccountPosition),
+        #[serde(rename = "balanceUpdate")]
+        BalanceUpdate(BalanceUpdate),
+        #[serde(rename = "executionReport")]
+        ExecutionReport(ExecutionReport),
+        #[serde(rename = "listStatus")]
+        ListStatus(ListStatus),
+        #[serde(rename = "externalLockUpdate")]
+        ExternalLockUpdate(ExternalLockUpdate),
+        /// The subscription ended (unsubscribed, or its session logged out).
+        #[serde(rename = "eventStreamTerminated")]
+        EventStreamTerminated(EventStreamTerminated),
+        /// The server is about to shut down; reconnect (sent without a
+        /// `subscriptionId`).
+        #[serde(rename = "serverShutdown")]
+        ServerShutdown(EventStreamTerminated),
+        /// An event type this SDK version doesn't know yet.
+        #[serde(other)]
+        Unknown,
+    }
 }
 
 /// Balances that changed (`outboundAccountPosition`).

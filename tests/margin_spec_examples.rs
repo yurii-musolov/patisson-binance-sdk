@@ -16,16 +16,19 @@ use binance::margin::http::{
 use serde::de::DeserializeOwned;
 
 fn parse<T: DeserializeOwned>(name: &str) -> T {
+    parse_allowing(name, |_| false)
+}
+
+/// Like [`parse`], but `allowed` fields may be left over.
+fn parse_allowing<T: DeserializeOwned>(name: &str, allowed: fn(&str) -> bool) -> T {
     let path = format!(
         "{}/tests/fixtures/margin/{name}",
         env!("CARGO_MANIFEST_DIR")
     );
     let json = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    let mut ignored = Vec::new();
-    let mut track = |path: serde_ignored::Path| ignored.push(path.to_string());
-    let de = &mut serde_json::Deserializer::from_str(&json);
-    let value =
-        serde_ignored::deserialize(de, &mut track).unwrap_or_else(|e| panic!("{name}: {e}"));
+    let (value, mut ignored) =
+        binance::__private::unmodelled_fields(&json).unwrap_or_else(|e| panic!("{name}: {e}"));
+    ignored.retain(|field| !allowed(field));
     assert!(
         ignored.is_empty(),
         "{name}: fields not modelled: {ignored:?}"
@@ -37,9 +40,28 @@ fn parse<T: DeserializeOwned>(name: &str) -> T {
 fn responses_match_the_specification() {
     parse::<Vec<MarginAsset>>("get_all_assets.json");
     parse::<MarginAccount>("margin_account.json");
-    parse::<NewOrderResponse>("new_order.json");
+    // FULL, not a fallback to the ACK shape that ignores the rest.
+    assert!(matches!(
+        parse::<NewOrderResponse>("new_order.json"),
+        NewOrderResponse::Full(_)
+    ));
     parse::<Order>("query_order.json");
-    parse::<Vec<CanceledOrderOrList>>("cancel_all_open_orders.json");
+    // The specification example merges a canceled order and a canceled
+    // order list into one object; the order-list fields are left over.
+    parse_allowing::<Vec<CanceledOrderOrList>>("cancel_all_open_orders.json", |field| {
+        [
+            "orderListId",
+            "contingencyType",
+            "listStatusType",
+            "listOrderStatus",
+            "listClientOrderId",
+            "transactionTime",
+            "orders",
+            "orderReports",
+        ]
+        .iter()
+        .any(|list_field| field == format!("CanceledOrderOrList: {list_field}"))
+    });
     parse::<Vec<Order>>("get_open_orders.json");
     parse::<Vec<Order>>("get_all_orders.json");
     parse::<Vec<Trade>>("get_account_trade_list.json");

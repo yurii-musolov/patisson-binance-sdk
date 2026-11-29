@@ -141,86 +141,87 @@ pub struct SymbolInfo {
     pub allowed_self_trade_prevention_modes: Vec<STPMode>,
 }
 
-/// Per-symbol trading filters from `/api/v3/exchangeInfo`.
-///
-/// Reference: <https://developers.binance.com/docs/binance-spot-api-docs/filters>
-#[derive(Debug, Deserialize, PartialEq)]
-#[cfg_attr(test, derive(serde::Serialize))]
-#[serde(tag = "filterType")]
-pub enum Filter {
-    #[serde(rename = "PRICE_FILTER", rename_all = "camelCase")]
-    PriceFilter {
-        min_price: Decimal,
-        max_price: Decimal,
-        tick_size: Decimal,
-    },
-    #[serde(rename = "PERCENT_PRICE_BY_SIDE", rename_all = "camelCase")]
-    PercentPriceBySide {
-        bid_multiplier_up: Decimal,
-        bid_multiplier_down: Decimal,
-        ask_multiplier_up: Decimal,
-        ask_multiplier_down: Decimal,
-        avg_price_mins: u64,
-    },
-    #[serde(rename = "LOT_SIZE", rename_all = "camelCase")]
-    LotSize {
-        min_qty: Decimal,
-        max_qty: Decimal,
-        step_size: Decimal,
-    },
-    #[serde(rename = "MIN_NOTIONAL", rename_all = "camelCase")]
-    MinNotional {
-        min_notional: Decimal,
-        apply_to_market: bool,
-        avg_price_mins: u64,
-    },
-    #[serde(rename = "NOTIONAL", rename_all = "camelCase")]
-    Notional {
-        min_notional: Decimal,
-        apply_min_to_market: bool,
-        max_notional: Decimal,
-        apply_max_to_market: bool,
-        avg_price_mins: u64,
-    },
-    #[serde(rename = "ICEBERG_PARTS", rename_all = "camelCase")]
-    IcebergParts { limit: u64 },
-    #[serde(rename = "MARKET_LOT_SIZE", rename_all = "camelCase")]
-    MarketLotSize {
-        min_qty: Decimal,
-        max_qty: Decimal,
-        step_size: Decimal,
-    },
-    #[serde(rename = "MAX_NUM_ORDERS", rename_all = "camelCase")]
-    MaxNumOrders { max_num_orders: u64 },
-    #[serde(rename = "MAX_NUM_ALGO_ORDERS", rename_all = "camelCase")]
-    MaxNumAlgoOrders { max_num_algo_orders: u64 },
-    #[serde(rename = "MAX_NUM_ICEBERG_ORDERS", rename_all = "camelCase")]
-    MaxNumIcebergOrders { max_num_iceberg_orders: u64 },
-    #[serde(rename = "MAX_POSITION", rename_all = "camelCase")]
-    MaxPosition { max_position: Decimal },
-    #[serde(rename = "PERCENT_PRICE", rename_all = "camelCase")]
-    PercentPrice {
-        multiplier_up: Decimal,
-        multiplier_down: Decimal,
-        avg_price_mins: u64,
-    },
-    #[serde(rename = "MAX_NUM_ORDER_AMENDS", rename_all = "camelCase")]
-    MaxNumOrderAmends { max_num_order_amends: u64 },
-    #[serde(rename = "MAX_NUM_ORDER_LISTS", rename_all = "camelCase")]
-    MaxNumOrderLists { max_num_order_lists: u64 },
-    #[serde(rename = "MAX_ASSET", rename_all = "camelCase")]
-    MaxAsset { asset: String, limit: Decimal },
-    #[serde(rename = "TRAILING_DELTA", rename_all = "camelCase")]
-    TrailingDelta {
-        min_trailing_above_delta: u64,
-        max_trailing_above_delta: u64,
-        min_trailing_below_delta: u64,
-        max_trailing_below_delta: u64,
-    },
-    /// Catch-all for filter types not yet modelled. Lets new Binance filter
-    /// types deserialize without breaking existing callers.
-    #[serde(other)]
-    Unknown,
+crate::serde::internally_tagged! {
+    tag = "filterType", remote = "Filter";
+    /// Per-symbol trading filters from `/api/v3/exchangeInfo`.
+    ///
+    /// Reference: <https://developers.binance.com/docs/binance-spot-api-docs/filters>
+    #[derive(Debug, PartialEq)]
+    pub enum Filter {
+        #[serde(rename = "PRICE_FILTER", rename_all = "camelCase")]
+        PriceFilter {
+            min_price: Decimal,
+            max_price: Decimal,
+            tick_size: Decimal,
+        },
+        #[serde(rename = "PERCENT_PRICE_BY_SIDE", rename_all = "camelCase")]
+        PercentPriceBySide {
+            bid_multiplier_up: Decimal,
+            bid_multiplier_down: Decimal,
+            ask_multiplier_up: Decimal,
+            ask_multiplier_down: Decimal,
+            avg_price_mins: u64,
+        },
+        #[serde(rename = "LOT_SIZE", rename_all = "camelCase")]
+        LotSize {
+            min_qty: Decimal,
+            max_qty: Decimal,
+            step_size: Decimal,
+        },
+        #[serde(rename = "MIN_NOTIONAL", rename_all = "camelCase")]
+        MinNotional {
+            min_notional: Decimal,
+            apply_to_market: bool,
+            avg_price_mins: u64,
+        },
+        #[serde(rename = "NOTIONAL", rename_all = "camelCase")]
+        Notional {
+            min_notional: Decimal,
+            apply_min_to_market: bool,
+            max_notional: Decimal,
+            apply_max_to_market: bool,
+            avg_price_mins: u64,
+        },
+        #[serde(rename = "ICEBERG_PARTS", rename_all = "camelCase")]
+        IcebergParts { limit: u64 },
+        #[serde(rename = "MARKET_LOT_SIZE", rename_all = "camelCase")]
+        MarketLotSize {
+            min_qty: Decimal,
+            max_qty: Decimal,
+            step_size: Decimal,
+        },
+        #[serde(rename = "MAX_NUM_ORDERS", rename_all = "camelCase")]
+        MaxNumOrders { max_num_orders: u64 },
+        #[serde(rename = "MAX_NUM_ALGO_ORDERS", rename_all = "camelCase")]
+        MaxNumAlgoOrders { max_num_algo_orders: u64 },
+        #[serde(rename = "MAX_NUM_ICEBERG_ORDERS", rename_all = "camelCase")]
+        MaxNumIcebergOrders { max_num_iceberg_orders: u64 },
+        #[serde(rename = "MAX_POSITION", rename_all = "camelCase")]
+        MaxPosition { max_position: Decimal },
+        #[serde(rename = "PERCENT_PRICE", rename_all = "camelCase")]
+        PercentPrice {
+            multiplier_up: Decimal,
+            multiplier_down: Decimal,
+            avg_price_mins: u64,
+        },
+        #[serde(rename = "MAX_NUM_ORDER_AMENDS", rename_all = "camelCase")]
+        MaxNumOrderAmends { max_num_order_amends: u64 },
+        #[serde(rename = "MAX_NUM_ORDER_LISTS", rename_all = "camelCase")]
+        MaxNumOrderLists { max_num_order_lists: u64 },
+        #[serde(rename = "MAX_ASSET", rename_all = "camelCase")]
+        MaxAsset { asset: String, limit: Decimal },
+        #[serde(rename = "TRAILING_DELTA", rename_all = "camelCase")]
+        TrailingDelta {
+            min_trailing_above_delta: u64,
+            max_trailing_above_delta: u64,
+            min_trailing_below_delta: u64,
+            max_trailing_below_delta: u64,
+        },
+        /// Catch-all for filter types not yet modelled. Lets new Binance filter
+        /// types deserialize without breaking existing callers.
+        #[serde(other)]
+        Unknown,
+    }
 }
 
 /// Smart Order Routing (SOR).
@@ -612,27 +613,37 @@ impl SymbolOrSymbols {
 /// The `Full` variants are tried first: serde ignores unknown fields, so a
 /// FULL response would otherwise also match the `Mini` shape and silently
 /// lose the FULL-only fields.
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum TickerPriceChangeStatistic {
     FullElement(TickerPriceChangeStatisticFull),
     FullList(Vec<TickerPriceChangeStatisticFull>),
     MiniElement(TickerPriceChangeStatisticMini),
     MiniList(Vec<TickerPriceChangeStatisticMini>),
 }
+crate::serde::untagged!(TickerPriceChangeStatistic {
+    FullElement(TickerPriceChangeStatisticFull),
+    FullList(Vec<TickerPriceChangeStatisticFull>),
+    MiniElement(TickerPriceChangeStatisticMini),
+    MiniList(Vec<TickerPriceChangeStatisticMini>),
+});
 
 /// Response of `GET /api/v3/ticker/tradingDay`. Its FULL shape lacks the
 /// `prevClosePrice`, `lastQty` and bid/ask fields of the 24hr ticker; the
 /// MINI shape is the same as the 24hr one. `Full` variants are tried first
 /// for the same reason as in [`TickerPriceChangeStatistic`].
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum TickerTradingDay {
     FullElement(TickerTradingDayFull),
     FullList(Vec<TickerTradingDayFull>),
     MiniElement(TickerPriceChangeStatisticMini),
     MiniList(Vec<TickerPriceChangeStatisticMini>),
 }
+crate::serde::untagged!(TickerTradingDay {
+    FullElement(TickerTradingDayFull),
+    FullList(Vec<TickerTradingDayFull>),
+    MiniElement(TickerPriceChangeStatisticMini),
+    MiniList(Vec<TickerPriceChangeStatisticMini>),
+});
 
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -918,13 +929,17 @@ impl NewOrderRequest {
     }
 }
 
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum NewOrderResponse {
     Full(NewOrderResponseFull),
     Result(NewOrderResponseResult),
     Ack(NewOrderResponseAck),
 }
+crate::serde::untagged!(NewOrderResponse {
+    Full(NewOrderResponseFull),
+    Result(NewOrderResponseResult),
+    Ack(NewOrderResponseAck),
+});
 
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -1104,12 +1119,15 @@ pub struct OrderFill {
     pub trade_id: i64,
 }
 
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum TestCommissionRates {
     Full(TestCommissionRatesFull),
     Empty(TestCommissionRatesEmpty),
 }
+crate::serde::untagged!(TestCommissionRates {
+    Full(TestCommissionRatesFull),
+    Empty(TestCommissionRatesEmpty),
+});
 
 #[derive(Debug, Deserialize, PartialEq)]
 pub struct TestCommissionRatesEmpty {}
@@ -1119,6 +1137,9 @@ pub struct TestCommissionRatesEmpty {}
 pub struct TestCommissionRatesFull {
     /// Standard commission rates on trades from the order.
     pub standard_commission_for_order: CommissionForOrder,
+    /// Special commission rates on trades from the order; absent for
+    /// regular symbols.
+    pub special_commission_for_order: Option<CommissionForOrder>,
     /// Tax commission rates for trades from the order.
     pub tax_commission_for_order: CommissionForOrder,
     /// Discount on standard commissions when paying in BNB.
@@ -1396,12 +1417,15 @@ impl CancelOpenOrdersParams {
 /// cancel, bulk-cancelling can sweep up an OCO order list — Binance reports
 /// that case as an order-list-shaped object instead of a plain order, with no
 /// `orderId`/`price`/`status` at the top level.
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum CanceledOrderOrList {
     Order(CanceledOrder),
     OrderList(CanceledOrderList),
 }
+crate::serde::untagged!(CanceledOrderOrList {
+    Order(CanceledOrder),
+    OrderList(CanceledOrderList),
+});
 
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -1618,12 +1642,15 @@ pub struct SymbolPriceTicker {
     pub price: Decimal,
 }
 
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum SymbolPriceTickers {
     One(SymbolPriceTicker),
     Many(Vec<SymbolPriceTicker>),
 }
+crate::serde::untagged!(SymbolPriceTickers {
+    One(SymbolPriceTicker),
+    Many(Vec<SymbolPriceTicker>),
+});
 
 #[derive(Debug, Default, Serialize, PartialEq)]
 pub struct GetSymbolOrderBookTickerParams {
@@ -1660,12 +1687,15 @@ pub struct SymbolOrderBookTicker {
     pub ask_qty: Decimal,
 }
 
-#[derive(Debug, Deserialize, PartialEq)]
-#[serde(untagged)]
+#[derive(Debug, PartialEq)]
 pub enum SymbolOrderBookTickers {
     One(SymbolOrderBookTicker),
     Many(Vec<SymbolOrderBookTicker>),
 }
+crate::serde::untagged!(SymbolOrderBookTickers {
+    One(SymbolOrderBookTicker),
+    Many(Vec<SymbolOrderBookTicker>),
+});
 
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -2199,6 +2229,7 @@ mod tests {
                 maker: dec!(0.00000112),
                 taker: dec!(0.00000114),
             },
+            special_commission_for_order: None,
             tax_commission_for_order: CommissionForOrder {
                 maker: dec!(0.00000112),
                 taker: dec!(0.00000114),
