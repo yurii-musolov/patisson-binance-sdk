@@ -62,6 +62,9 @@ pub enum TimeInForce {
     GTX,
     /// Good Till Date.
     GTD,
+    /// Retail Price Improvement: post-only, matched only with RPI-eligible
+    /// orders.
+    RPI,
     /// A value this SDK version doesn't know yet. Keeps the response
     /// deserializable when Binance adds a new value; never sent in requests.
     #[serde(other, skip_serializing)]

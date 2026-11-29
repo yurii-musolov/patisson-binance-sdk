@@ -3,13 +3,13 @@
 //! 2026-10-01), parsed with the SDK types. Each example must deserialize
 //! without error and without silently ignoring any field.
 //!
-//! Left out: the `userTrades` example carries COIN-M-only fields (`pair`,
-//! `baseQty`) and the listenKey keepalive example echoes the key, which the
-//! SDK deliberately discards.
+//! `user_trades.json` and `keepalive_listen_key.json` are from commit
+//! 8e893c7 (2026-11-27).
 
 use binance::derivatives::usds_margined_futures::http::{
-    AccountBalance, AccountInformation, ActionResult, ExchangeInfo, ListenKey, MarkPrice,
-    NewOrderResponse, Order, OrderBook, Position, PositionMode, ServerTime, SymbolOrderBookTicker,
+    AccountBalance, AccountInformation, AccountTrade, ActionResult, ExchangeInfo, ListenKey,
+    MarkPrice, NewOrderResponse, Order, OrderBook, Position, PositionMode, ServerTime,
+    SymbolOrderBookTicker,
 };
 use serde::de::DeserializeOwned;
 
@@ -41,6 +41,8 @@ fn responses_match_the_specification() {
         field.starts_with("SymbolFilter: PRICE_FILTER.")
     });
     parse::<OrderBook>("get_order_book.json");
+    parse::<Vec<AccountTrade>>("user_trades.json");
+    parse::<ListenKey>("keepalive_listen_key.json");
     parse::<SymbolOrderBookTicker>("symbol_order_book_ticker.json");
     parse::<MarkPrice>("mark_price.json");
     parse::<NewOrderResponse>("new_order.json");

@@ -438,9 +438,19 @@ pub struct AlgoOrderUpdate {
     /// Failure reason, if any.
     #[serde(rename = "rm", default, deserialize_with = "string_opt_lenient")]
     pub reason: Option<String>,
-    /// Iceberg algo order.
+    /// Whether a trailing order is activated (meaningful only for
+    /// trailing orders).
     #[serde(rename = "ia", default)]
-    pub is_iceberg: bool,
+    pub is_activated: bool,
+    /// Sub price type (CHASE orders only).
+    #[serde(rename = "spt", default, deserialize_with = "string_opt_lenient")]
+    pub sub_price_type: Option<String>,
+    /// Sub price value (CHASE orders only).
+    #[serde(rename = "spv", default, deserialize_with = "decimal_opt_lenient")]
+    pub sub_price_value: Option<Decimal>,
+    /// Sub price limit value (CHASE orders only).
+    #[serde(rename = "splv", default, deserialize_with = "decimal_opt_lenient")]
+    pub sub_price_limit_value: Option<Decimal>,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]

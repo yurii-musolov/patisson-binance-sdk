@@ -76,7 +76,7 @@ impl std::fmt::Display for Path {
             Self::ExchangeInfo => "/fapi/v1/exchangeInfo",
             Self::Depth => "/fapi/v1/depth",
             Self::KLines => "/fapi/v1/klines",
-            Self::TickerPrice => "/fapi/v1/ticker/price",
+            Self::TickerPrice => "/fapi/v2/ticker/price",
             Self::TickerBookTicker => "/fapi/v1/ticker/bookTicker",
             Self::PremiumIndex => "/fapi/v1/premiumIndex",
             Self::Order => "/fapi/v1/order",

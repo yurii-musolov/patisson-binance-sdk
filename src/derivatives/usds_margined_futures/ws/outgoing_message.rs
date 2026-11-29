@@ -46,7 +46,7 @@ pub enum StreamName {
         symbol: String,
         interval: KlineInterval,
     },
-    /// `<symbol>@markPrice` — 1s update
+    /// `<symbol>@markPrice`: every 3 seconds
     MarkPrice { symbol: String },
     /// `<symbol>@depth`
     Depth { symbol: String },
