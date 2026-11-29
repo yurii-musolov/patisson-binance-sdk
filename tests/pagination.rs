@@ -119,3 +119,20 @@ async fn spot_trades_resume_after_max_pages() {
     assert_eq!(rest.items.first().unwrap().id, 601);
     assert_eq!(rest.next_id, None);
 }
+
+#[tokio::test]
+async fn usdm_all_orders_all_needs_a_symbol() {
+    use binance::derivatives::usds_margined_futures::http as usdm;
+    // Nothing listens here: the call must fail before sending anything.
+    let cfg = usdm::PrivateConfig::new(
+        String::from("http://127.0.0.1:9"),
+        SensitiveString::from("k"),
+        SensitiveString::from("s"),
+    );
+    let client = usdm::PrivateClient::new(cfg).unwrap();
+    let err = client
+        .get_all_orders_all(usdm::GetAllOrdersParams::all_symbols(), 10)
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains("needs a symbol"), "{err}");
+}

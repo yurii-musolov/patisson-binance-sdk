@@ -672,7 +672,8 @@ impl GetOpenOrdersParams {
 #[derive(Debug, Serialize, PartialEq, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct GetAllOrdersParams {
-    symbol: String,
+    /// `None`: orders of every symbol (see [`Self::all_symbols`]).
+    pub(super) symbol: Option<String>,
     pub(super) order_id: Option<i64>,
     start_time: Option<Timestamp>,
     end_time: Option<Timestamp>,
@@ -684,7 +685,16 @@ pub struct GetAllOrdersParams {
 impl GetAllOrdersParams {
     pub fn new(symbol: impl Into<String>) -> Self {
         Self {
-            symbol: symbol.into(),
+            symbol: Some(symbol.into()),
+            ..Self::all_symbols()
+        }
+    }
+
+    /// Orders of every symbol. The query period is at most 7 days (the last
+    /// 7 days by default); narrow it with `start_time` / `end_time`.
+    pub fn all_symbols() -> Self {
+        Self {
+            symbol: None,
             order_id: None,
             start_time: None,
             end_time: None,
