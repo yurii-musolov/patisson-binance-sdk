@@ -99,6 +99,11 @@
 //! `retry_after()` and `is_execution_status_unknown()`; [`ErrorCode`] names
 //! Binance's codes.
 //!
+//! A field Binance adds to a response doesn't break parsing: it is ignored,
+//! and the first time each one is seen it is logged with `tracing::warn!`
+//! (target `binance::serde`). Fields inside enum-shaped payloads (stream
+//! events, symbol filters) are not reported yet.
+//!
 //! The `examples/` directory has a runnable program for each of these.
 
 #![warn(missing_docs)]

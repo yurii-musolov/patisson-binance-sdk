@@ -236,6 +236,8 @@ mod ws {
             r#"{"result":null,"id":1}"#,
             r#"{"result":["btcusdt@aggTrade"],"id":3}"#,
             r#"{"id":"a","status":200,"result":{},"rateLimits":[{"rateLimitType":"REQUEST_WEIGHT"}]}"#,
+            // A field Binance adds later must not turn a reply into an error.
+            r#"{"result":null,"id":1,"newField":true}"#,
         ] {
             let msg: IncomingMessage = serde_json::from_str(json).unwrap();
             assert!(matches!(msg, IncomingMessage::Response(_)), "{json}");

@@ -35,12 +35,12 @@ impl ReceivedMessage for IncomingMessage {
 
 /// Reply to a request (`SUBSCRIBE`, `LIST_SUBSCRIPTIONS`, ...).
 ///
-/// `deny_unknown_fields` keeps stream events out: every field here is
-/// optional, so without it any event this SDK doesn't model would be
-/// silently turned into an empty `Response` instead of a parse error.
+/// The `id` key is required (it may be `null`): it keeps stream events out,
+/// so an event this SDK doesn't model is a parse error rather than an empty
+/// `Response`. Other fields Binance adds are ignored.
 #[derive(PartialEq, Deserialize, Debug)]
-#[serde(deny_unknown_fields)]
 pub struct ResponseMessage {
+    #[serde(deserialize_with = "crate::serde::present")]
     pub id: Option<MessageID>,
     pub result: Option<serde_json::Value>,
     pub status: Option<i64>,
@@ -259,5 +259,21 @@ mod tests {
                 other => panic!("unexpected {other:?}"),
             }
         }
+    }
+    #[test]
+    fn replies_parse_as_responses_even_with_new_fields() {
+        for json in [
+            r#"{"result":null,"id":1}"#,
+            r#"{"result":null,"id":1,"newField":true}"#,
+        ] {
+            let msg = crate::serde::deserialize_json::<IncomingMessage>(json).unwrap();
+            assert!(matches!(msg, IncomingMessage::Response(_)), "{json}");
+        }
+    }
+
+    #[test]
+    fn unmodelled_event_is_a_parse_error_not_an_empty_response() {
+        let json = r#"{"e":"somethingNew","E":1,"s":"BTCUSDT"}"#;
+        assert!(crate::serde::deserialize_json::<IncomingMessage>(json).is_err());
     }
 }

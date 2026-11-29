@@ -47,12 +47,12 @@ impl ReceivedMessage for IncomingMessage {
 
 /// Reply to a request (`SUBSCRIBE`, `LIST_SUBSCRIPTIONS`, ...).
 ///
-/// `deny_unknown_fields` keeps stream events out: every field here is
-/// optional, so without it any event this SDK doesn't model would be
-/// silently turned into an empty `Response` instead of a parse error.
+/// The `id` key is required (it may be `null`): it keeps stream events out,
+/// so an event this SDK doesn't model is a parse error rather than an empty
+/// `Response`. Other fields Binance adds are ignored.
 #[derive(PartialEq, Deserialize, Debug)]
-#[serde(deny_unknown_fields)]
 pub struct ResponseMessage {
+    #[serde(deserialize_with = "crate::serde::present")]
     pub id: Option<MessageID>,
     pub status: Option<i64>,
     pub result: Option<serde_json::Value>,
