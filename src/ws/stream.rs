@@ -21,7 +21,7 @@ use tracing::{debug, error, info, warn};
 
 /// General WSS information
 /// A single connection to stream.binance.com is only valid for 24 hours; expect to be disconnected at the 24 hour mark.
-/// A serverShutdown event will be sent 10 minutes before disconnection. Please establish a new connection as soon as possible to prevent interruption.
+/// A serverShutdown event (with the shutdown time `T`) is sent before the server shuts down. Please establish a new connection as soon as possible to prevent interruption.
 ///     The WebSocket server will send a ping frame every 20 seconds.
 ///     If the WebSocket server does not receive a pong frame back from the connection within a minute the connection will be disconnected.
 ///     When you receive a ping, you must send a pong with a copy of ping's payload as soon as possible.
@@ -54,6 +54,8 @@ where
     lagged: u64,
     /// Messages to send right after every (re)connect.
     on_connect: Option<OnConnect<C>>,
+    /// When the last message was sent, for `Config::send_interval`.
+    last_send: Option<Instant>,
 }
 
 impl<C, M> Stream<C, M>
@@ -74,6 +76,7 @@ where
             pending: VecDeque::new(),
             lagged: 0,
             on_connect: None,
+            last_send: None,
         };
 
         tokio::spawn(stream.run());
@@ -312,6 +315,7 @@ where
                                 continue;
                             }
                         };
+                        self.pace().await;
                         if let Err(e) = sink.send(frame).await {
                             error!(error = %e, "send error");
                             // The message never left: retry it after reconnect.
@@ -407,6 +411,14 @@ where
         self.pending.push_back(msg);
     }
 
+    /// Wait until `send_interval` has passed since the last message sent.
+    async fn pace(&mut self) {
+        if let Some(last) = self.last_send {
+            sleep_until(last + self.config.send_interval).await;
+        }
+        self.last_send = Some(Instant::now());
+    }
+
     /// Send the on-connect messages (re-subscriptions, signed user data
     /// subscriptions with a fresh timestamp, ...).
     async fn send_on_connect(
@@ -419,7 +431,10 @@ where
         };
         for msg in messages {
             match encode(&msg) {
-                Ok(frame) => sink.send(frame).await?,
+                Ok(frame) => {
+                    self.pace().await;
+                    sink.send(frame).await?
+                }
                 Err(error) => self.emit(Event::SendFailed { error }).await,
             }
         }
@@ -440,6 +455,7 @@ where
                     continue;
                 }
             };
+            self.pace().await;
             if let Err(e) = sink.send(frame).await {
                 self.pending.push_front(msg);
                 return Err(e);
@@ -964,6 +980,35 @@ mod tests {
                 break;
             }
         }
+        handle.disconnect().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn messages_are_sent_at_most_once_per_send_interval() {
+        let (url, mut server) = spawn_server(vec![Behaviour::Record]).await;
+        let config = test_config(url).send_interval(Duration::from_millis(100));
+        let (handle, mut events) = Stream::<Value, TestMsg>::new(config);
+        handle
+            .on_connect(|| {
+                (1..=3)
+                    .map(|id| json!({"method": "SUBSCRIBE", "id": id}))
+                    .collect()
+            })
+            .await
+            .unwrap();
+        handle.connect().await.unwrap();
+        assert!(matches!(next_event(&mut events).await, Event::Connected));
+
+        let mut received = Vec::new();
+        while received.len() < 3 {
+            if let ServerEvent::Text(0, _) = next_server_event(&mut server).await {
+                received.push(Instant::now());
+            }
+        }
+        // Three messages need at least two gaps of 100 ms (minus delivery
+        // jitter on the receiving side).
+        let span = received[2] - received[0];
+        assert!(span >= Duration::from_millis(180), "{span:?}");
         handle.disconnect().await.unwrap();
     }
 }

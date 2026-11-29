@@ -37,7 +37,7 @@ crate::serde::internally_tagged! {
         /// The server is about to shut down; reconnect (sent without a
         /// `subscriptionId`).
         #[serde(rename = "serverShutdown")]
-        ServerShutdown(EventStreamTerminated),
+        ServerShutdown(ServerShutdown),
         /// An event type this SDK version doesn't know yet.
         #[serde(other)]
         Unknown,
@@ -97,6 +97,16 @@ pub struct ExternalLockUpdate {
 pub struct EventStreamTerminated {
     #[serde(rename = "E")]
     pub event_time: Timestamp,
+}
+
+/// `serverShutdown` on a WebSocket API connection.
+#[derive(Debug, Deserialize, PartialEq)]
+pub struct ServerShutdown {
+    #[serde(rename = "E")]
+    pub event_time: Timestamp,
+    /// When the server shuts down (added 2026-11).
+    #[serde(rename = "T", default)]
+    pub shutdown_time: Option<Timestamp>,
 }
 
 /// Order update (`executionReport`). Average price is
@@ -180,8 +190,9 @@ pub struct ExecutionReport {
     /// Trailing stop orders.
     #[serde(rename = "d", default)]
     pub trailing_delta: Option<i64>,
+    /// `-1` until the trailing stop is active.
     #[serde(rename = "D", default)]
-    pub trailing_time: Option<Timestamp>,
+    pub trailing_time: Option<i64>,
     #[serde(rename = "j", default)]
     pub strategy_id: Option<i64>,
     #[serde(rename = "J", default)]
@@ -226,6 +237,13 @@ pub struct ExecutionReport {
     /// Expired orders.
     #[serde(rename = "eR", default)]
     pub expiry_reason: Option<ExpiryReason>,
+    /// Orders placed with `quoteNotionalLimit`.
+    #[serde(rename = "Qq", default)]
+    pub quote_notional_limit: Option<Decimal>,
+    /// The STP mode the engine applied, on prevented-match reports where it
+    /// differs from the order's own mode.
+    #[serde(rename = "eV", default)]
+    pub effective_self_trade_prevention_mode: Option<STPMode>,
 }
 
 /// Order list update (`listStatus`), sent alongside `executionReport`.

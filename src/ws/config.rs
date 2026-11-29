@@ -1,11 +1,16 @@
 use crate::SensitiveString;
 use std::time::Duration;
 
-/// Spot / margin streams: the server pings every 20s.
-pub const DEFAULT_PING_INTERVAL: Duration = Duration::from_secs(20);
+/// Spot / margin streams: the server pings every 20s. The deadline for the
+/// first ping leaves room for a late one.
+pub const DEFAULT_PING_INTERVAL: Duration = Duration::from_secs(30);
 /// Spot / margin streams: the server drops the connection if no pong
 /// arrives within a minute.
 pub const DEFAULT_PONG_TIMEOUT: Duration = Duration::from_secs(60);
+/// Gap between messages the client sends: Binance accepts at most 5
+/// incoming messages per second on a spot stream connection (pings, pongs
+/// and JSON messages count) and disconnects beyond that.
+pub const DEFAULT_SEND_INTERVAL: Duration = Duration::from_millis(250);
 /// Binance drops connections after 24 hours.
 pub const DEFAULT_CONNECTION_TTL: Duration = Duration::from_hours(24);
 
@@ -48,10 +53,9 @@ pub struct Config {
     /// since it may carry credentials.
     pub proxy: Option<SensitiveString>,
 
-    /// Expected interval between heartbeat pings from the server.
-    /// Per Binance Spot docs, the server sends a ping every 20s. Used as the
-    /// initial deadline for the first server ping; if exceeded, the connection
-    /// is assumed dead and a reconnect is scheduled.
+    /// Deadline for the first server ping after connecting; if exceeded, the
+    /// connection is assumed dead and a reconnect is scheduled. Spot servers
+    /// ping every 20s; the default (30s) leaves room for a late ping.
     pub ping_interval: Duration,
 
     /// Maximum time to wait for the next ping after we last responded with a
@@ -62,6 +66,11 @@ pub struct Config {
     /// Maximum lifetime of a single websocket connection before a proactive
     /// reconnect. Per Binance Spot docs, a connection is only valid for 24h.
     pub connection_ttl: Duration,
+
+    /// Minimum gap between two messages the client sends (subscriptions,
+    /// re-subscriptions after a reconnect, ...), so a burst stays under
+    /// Binance's per-connection message limit. Pongs are not delayed.
+    pub send_interval: Duration,
 }
 
 impl Default for Config {
@@ -79,6 +88,7 @@ impl Default for Config {
             ping_interval: DEFAULT_PING_INTERVAL,
             pong_timeout: DEFAULT_PONG_TIMEOUT,
             connection_ttl: DEFAULT_CONNECTION_TTL,
+            send_interval: DEFAULT_SEND_INTERVAL,
         }
     }
 }
@@ -172,6 +182,12 @@ impl Config {
     /// Reconnect proactively after this long (Binance closes connections after 24 h).
     pub fn connection_ttl(mut self, d: Duration) -> Self {
         self.connection_ttl = d;
+        self
+    }
+
+    /// Minimum gap between two messages the client sends.
+    pub fn send_interval(mut self, d: Duration) -> Self {
+        self.send_interval = d;
         self
     }
 }
