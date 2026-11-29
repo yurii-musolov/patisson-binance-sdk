@@ -1,13 +1,13 @@
 //! Response examples from the official Binance Spot API documentation
-//! (`binance/binance-spot-api-docs`, commit 828ca74, 2026-09-18), parsed with
-//! the SDK types. Each example must deserialize without error and without
-//! silently ignoring any field, so a model that drifts from the docs fails
-//! here instead of losing data at runtime.
+//! (`binance/binance-spot-api-docs`, commit 828ca74, 2026-09-18; the order,
+//! cancel, `exchangeInfo` and server shutdown examples refreshed from commit
+//! 67deb5d, 2026-11-27), parsed with the SDK types. Each example must
+//! deserialize without error and without silently ignoring any field, so a
+//! model that drifts from the docs fails here instead of losing data at
+//! runtime.
 //!
 //! The fixtures in `tests/fixtures/spot/` are the documentation examples with
-//! comments stripped. One deliberate change: in `exchange_info.json` the
-//! documentation shows `rateLimits` as an empty placeholder object, replaced
-//! here by a real `REQUEST_WEIGHT` entry.
+//! comments stripped.
 
 use binance::spot::{
     ExchangeFilter,

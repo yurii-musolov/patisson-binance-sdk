@@ -498,6 +498,16 @@ where
     serde_urlencoded::to_string(msg)
 }
 
+/// A timestamp Binance sends as `-1` (or any negative value) while it is
+/// not set yet, e.g. `workingTime` of an untriggered stop order: `None`.
+pub fn timestamp_or_unset<'de, D>(deserializer: D) -> Result<Option<crate::Timestamp>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let value = i64::deserialize(deserializer)?;
+    Ok(u64::try_from(value).ok())
+}
+
 /// Deserializer for use with `#[serde(deserialize_with = ...)]` on
 /// [`Decimal`](rust_decimal::Decimal) fields Binance sends as JSON numbers
 /// (e.g. `"makerCommission": 15`) rather than strings. A fractional number is
@@ -813,6 +823,20 @@ mod tests {
         assert!(report_unmodelled("serde::tests::A", "x"));
         assert!(!report_unmodelled("serde::tests::A", "x"));
         assert!(report_unmodelled("serde::tests::B", "x"));
+    }
+
+    #[test]
+    fn negative_timestamp_is_unset() {
+        #[derive(Debug, Deserialize)]
+        struct R {
+            #[serde(deserialize_with = "timestamp_or_unset")]
+            t: Option<crate::Timestamp>,
+        }
+        assert_eq!(deserialize_json::<R>(r#"{"t":-1}"#).unwrap().t, None);
+        assert_eq!(
+            deserialize_json::<R>(r#"{"t":1507725176595}"#).unwrap().t,
+            Some(1507725176595)
+        );
     }
 
     #[test]
