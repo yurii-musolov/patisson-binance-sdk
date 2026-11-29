@@ -42,9 +42,10 @@ impl ReceivedMessage for IncomingMessage {
         match self {
             IncomingMessage::Stream(StreamMessage::ServerShutdown(ServerShutdownMsg {
                 event_time,
+                ..
             })) => Some(*event_time),
             IncomingMessage::CombinedStream(CombinedStreamMessage {
-                data: StreamMessage::ServerShutdown(ServerShutdownMsg { event_time }),
+                data: StreamMessage::ServerShutdown(ServerShutdownMsg { event_time, .. }),
                 ..
             }) => Some(*event_time),
             _ => None,
@@ -288,6 +289,9 @@ pub struct ServerShutdownMsg {
     /// Event time
     #[serde(rename = "E")]
     pub event_time: Timestamp,
+    /// When the server shuts down (added 2026-11).
+    #[serde(rename = "T", default)]
+    pub shutdown_time: Option<Timestamp>,
 }
 
 #[derive(PartialEq, Deserialize, Debug)]

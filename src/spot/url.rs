@@ -31,6 +31,7 @@ pub const BASE_URL_MARKET_DATA_STREAM3: &str = "wss://data-stream.binance.vision
 pub const BASE_URL_DEMO_API: &str = "https://demo-api.binance.com";
 
 pub const BASE_URL_DEMO_WEBSOCKET_API1: &str = "wss://demo-ws-api.binance.com";
+/// Not listed in the demo mode docs (only `wss://demo-ws-api.binance.com/ws-api/v3`).
 pub const BASE_URL_DEMO_WEBSOCKET_API2: &str = "wss://demo-ws-api.binance.com:9443";
 
 pub const BASE_URL_DEMO_STREAM1: &str = "wss://demo-stream.binance.com";

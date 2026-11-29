@@ -2,6 +2,7 @@
   "stream": "!serverShutdown",
   "data": {
     "e": "serverShutdown",
-    "E": 1770123456789
+    "E": 1770123456789,
+    "T": 1770124000000
   }
 }

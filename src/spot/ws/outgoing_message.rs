@@ -71,26 +71,29 @@ impl Serialize for StreamName {
     where
         S: Serializer,
     {
+        // Binance only knows lowercase symbols in stream names.
         let s = match self {
-            Self::AggTrade { symbol } => format!("{symbol}@aggTrade"),
-            Self::Trade { symbol } => format!("{symbol}@trade"),
+            Self::AggTrade { symbol } => format!("{}@aggTrade", symbol.to_lowercase()),
+            Self::Trade { symbol } => format!("{}@trade", symbol.to_lowercase()),
             Self::PartialBookDepth {
                 symbol,
                 levels,
                 update_speed,
             } => update_speed.as_ref().map_or_else(
-                || format!("{symbol}@depth{levels}"),
-                |speed| format!("{symbol}@depth{levels}@{speed}"),
+                || format!("{}@depth{levels}", symbol.to_lowercase()),
+                |speed| format!("{}@depth{levels}@{speed}", symbol.to_lowercase()),
             ),
             Self::DiffDepth {
                 symbol,
                 update_speed,
             } => update_speed.as_ref().map_or_else(
-                || format!("{symbol}@depth"),
-                |speed| format!("{symbol}@depth@{speed}"),
+                || format!("{}@depth", symbol.to_lowercase()),
+                |speed| format!("{}@depth@{speed}", symbol.to_lowercase()),
             ),
-            Self::Kline { symbol, interval } => format!("{symbol}@kline_{interval}"),
-            Self::MiniTicker24 { symbol } => format!("{symbol}@miniTicker"),
+            Self::Kline { symbol, interval } => {
+                format!("{}@kline_{interval}", symbol.to_lowercase())
+            }
+            Self::MiniTicker24 { symbol } => format!("{}@miniTicker", symbol.to_lowercase()),
             Self::ServerShutdownRaw => String::from("serverShutdown"),
             Self::ServerShutdownCombined => String::from("!serverShutdown"),
         };
@@ -297,7 +300,7 @@ pub enum OutgoingMessage {
     #[serde(rename = "GET_PROPERTY")]
     GetProperty {
         id: Option<MessageID>,
-        params: String, // "combined"
+        params: (String,), // ("combined",)
     },
 }
 
@@ -306,6 +309,26 @@ mod tests {
     use crate::serde::{deserialize_json, serialize_json};
 
     use super::*;
+
+    #[test]
+    fn stream_symbols_are_lowercased() {
+        let name = StreamName::Trade {
+            symbol: String::from("BTCUSDT"),
+        };
+        assert_eq!(serialize_json(&name).unwrap(), r#""btcusdt@trade""#);
+    }
+
+    #[test]
+    fn get_property_sends_params_as_an_array() {
+        let msg = OutgoingMessage::GetProperty {
+            id: None,
+            params: (String::from("combined"),),
+        };
+        assert_eq!(
+            serialize_json(&msg).unwrap(),
+            r#"{"method":"GET_PROPERTY","id":null,"params":["combined"]}"#
+        );
+    }
 
     #[test]
     fn test_message_id_serializes_as_bare_value() {
