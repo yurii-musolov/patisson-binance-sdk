@@ -466,7 +466,8 @@ impl CancelOrderParams {
 #[serde(rename_all = "camelCase")]
 pub struct CanceledOrder {
     pub symbol: String,
-    pub is_isolated: bool,
+    /// Absent in the `orderReports` of a canceled order list.
+    pub is_isolated: Option<bool>,
     pub order_id: i64,
     pub orig_client_order_id: String,
     pub client_order_id: String,
