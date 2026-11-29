@@ -586,6 +586,10 @@ pub struct SymbolOrSymbols {
     /// Sent as a JSON array: `symbols=["BTCUSDT","BNBUSDT"]` (URL-encoded).
     #[serde(serialize_with = "serialize_option_as_json")]
     symbols: Option<Vec<String>>,
+    /// Only symbols with this status: for one symbol a mismatch fails with
+    /// `-1220`; with several (or all) symbols the others are left out.
+    #[serde(rename = "symbolStatus")]
+    symbol_status: Option<SymbolStatus>,
 }
 
 impl SymbolOrSymbols {
@@ -609,6 +613,12 @@ impl SymbolOrSymbols {
 
     pub fn symbols(mut self, symbols: Vec<String>) -> Self {
         self.symbols = Some(symbols);
+        self
+    }
+
+    /// Only symbols with this status (`symbolStatus`).
+    pub fn symbol_status(mut self, value: SymbolStatus) -> Self {
+        self.symbol_status = Some(value);
         self
     }
 }
@@ -760,7 +770,7 @@ pub struct NewOrderRequest {
     /// The allowed enums is dependent on what is configured on the symbol. The possible supported values are: STP Modes.
     self_trade_prevention_mode: Option<STPMode>,
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
     /// Pegged orders: `PRIMARY_PEG` or `MARKET_PEG`.
     peg_price_type: Option<PegPriceType>,
     /// Pegged orders: price level to peg to (max 100).
@@ -884,8 +894,10 @@ impl NewOrderRequest {
         self
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 
@@ -1226,7 +1238,7 @@ pub struct GetAccountInformationParams {
     /// Default value: false
     omit_zero_balances: Option<bool>,
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
 }
 
 impl GetAccountInformationParams {
@@ -1239,8 +1251,10 @@ impl GetAccountInformationParams {
         self
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 }
@@ -1297,7 +1311,7 @@ pub struct QueryOrderParams {
     order_id: Option<i64>,
     orig_client_order_id: Option<String>,
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
 }
 
 impl QueryOrderParams {
@@ -1320,8 +1334,10 @@ impl QueryOrderParams {
         self
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 }
@@ -1398,7 +1414,7 @@ pub struct CancelOrderParams {
     orig_client_order_id: Option<String>,
     new_client_order_id: Option<String>,
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
     /// Cancel only if the order is in the given status.
     cancel_restrictions: Option<CancelRestrictions>,
 }
@@ -1435,8 +1451,10 @@ impl CancelOrderParams {
         self
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 }
@@ -1503,7 +1521,7 @@ pub struct CanceledOrder {
 pub struct CancelOpenOrdersParams {
     symbol: String,
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
 }
 
 impl CancelOpenOrdersParams {
@@ -1514,8 +1532,10 @@ impl CancelOpenOrdersParams {
         }
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 }
@@ -1566,7 +1586,7 @@ pub struct GetOpenOrdersParams {
     /// see `COST_OPEN_ORDERS_ALL` at the call site.
     pub(super) symbol: Option<String>,
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
 }
 
 impl GetOpenOrdersParams {
@@ -1579,8 +1599,10 @@ impl GetOpenOrdersParams {
         self
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 }
@@ -1595,7 +1617,7 @@ pub struct GetAllOrdersParams {
     /// Default: 500; Maximum: 1000.
     pub(super) limit: Option<u64>,
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
 }
 
 impl GetAllOrdersParams {
@@ -1630,8 +1652,10 @@ impl GetAllOrdersParams {
         self
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 }
@@ -1648,7 +1672,7 @@ pub struct GetAccountTradeListParams {
     /// Default: 500; Maximum: 1000.
     pub(super) limit: Option<u64>,
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
 }
 
 impl GetAccountTradeListParams {
@@ -1693,8 +1717,10 @@ impl GetAccountTradeListParams {
         self
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 }
@@ -1725,6 +1751,10 @@ pub struct GetSymbolPriceTickerParams {
     pub(super) symbol: Option<String>,
     #[serde(serialize_with = "serialize_option_as_json")]
     symbols: Option<Vec<String>>,
+    /// Only symbols with this status: for one symbol a mismatch fails with
+    /// `-1220`; with several (or all) symbols the others are left out.
+    #[serde(rename = "symbolStatus")]
+    symbol_status: Option<SymbolStatus>,
 }
 
 impl GetSymbolPriceTickerParams {
@@ -1739,6 +1769,12 @@ impl GetSymbolPriceTickerParams {
 
     pub fn symbols(mut self, symbols: Vec<String>) -> Self {
         self.symbols = Some(symbols);
+        self
+    }
+
+    /// Only symbols with this status (`symbolStatus`).
+    pub fn symbol_status(mut self, value: SymbolStatus) -> Self {
+        self.symbol_status = Some(value);
         self
     }
 }
@@ -1767,6 +1803,10 @@ pub struct GetSymbolOrderBookTickerParams {
     pub(super) symbol: Option<String>,
     #[serde(serialize_with = "serialize_option_as_json")]
     symbols: Option<Vec<String>>,
+    /// Only symbols with this status: for one symbol a mismatch fails with
+    /// `-1220`; with several (or all) symbols the others are left out.
+    #[serde(rename = "symbolStatus")]
+    symbol_status: Option<SymbolStatus>,
 }
 
 impl GetSymbolOrderBookTickerParams {
@@ -1781,6 +1821,12 @@ impl GetSymbolOrderBookTickerParams {
 
     pub fn symbols(mut self, symbols: Vec<String>) -> Self {
         self.symbols = Some(symbols);
+        self
+    }
+
+    /// Only symbols with this status (`symbolStatus`).
+    pub fn symbol_status(mut self, value: SymbolStatus) -> Self {
+        self.symbol_status = Some(value);
         self
     }
 }
@@ -1860,6 +1906,10 @@ pub struct TickerTradingDaySymbols {
     symbols: Option<Vec<String>>,
     /// Default: 0 (UTC). Same format as `GetKlineListParams::time_zone`.
     time_zone: Option<String>,
+    /// Only symbols with this status: for one symbol a mismatch fails with
+    /// `-1220`; with several (or all) symbols the others are left out.
+    #[serde(rename = "symbolStatus")]
+    symbol_status: Option<SymbolStatus>,
 }
 
 impl TickerTradingDaySymbols {
@@ -1881,13 +1931,19 @@ impl TickerTradingDaySymbols {
         self.time_zone = Some(time_zone.into());
         self
     }
+
+    /// Only symbols with this status (`symbolStatus`).
+    pub fn symbol_status(mut self, value: SymbolStatus) -> Self {
+        self.symbol_status = Some(value);
+        self
+    }
 }
 
 #[derive(Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct GetOrderRateLimitParams {
     /// The value cannot be greater than 60000
-    recv_window: Option<u64>,
+    recv_window: Option<Decimal>,
 }
 
 impl GetOrderRateLimitParams {
@@ -1895,8 +1951,10 @@ impl GetOrderRateLimitParams {
         Self::default()
     }
 
-    pub fn recv_window(mut self, value: u64) -> Self {
-        self.recv_window = Some(value);
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
         self
     }
 }
@@ -1920,6 +1978,22 @@ mod tests {
     use crate::serde::deserialize_json;
 
     use super::*;
+
+    #[test]
+    fn recv_window_takes_integers_and_microseconds() {
+        use crate::serde::serialize_query;
+        let whole = GetOrderRateLimitParams::new().recv_window(5000u64);
+        assert_eq!(serialize_query(&whole).unwrap(), "recvWindow=5000");
+        let micros = GetOrderRateLimitParams::new().recv_window(dec!(6000.3466));
+        assert_eq!(serialize_query(&micros).unwrap(), "recvWindow=6000.347");
+    }
+
+    #[test]
+    fn ticker_symbol_status_is_sent() {
+        use crate::serde::serialize_query;
+        let params = GetSymbolPriceTickerParams::new().symbol_status(SymbolStatus::Trading);
+        assert_eq!(serialize_query(&params).unwrap(), "symbolStatus=TRADING");
+    }
 
     #[test]
     fn deserialize_response_server_time() {
