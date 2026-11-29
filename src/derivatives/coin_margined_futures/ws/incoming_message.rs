@@ -177,8 +177,13 @@ pub struct MarkPriceUpdateMsg {
     /// Estimated settle price (only useful in the last hour before settlement).
     #[serde(rename = "P")]
     pub estimated_settle_price: Decimal,
-    /// Funding rate — only meaningful for perpetual contracts.
-    #[serde(rename = "r")]
+    /// Funding rate: only for perpetual contracts; delivery contracts send
+    /// `""`, read as `None`.
+    #[serde(
+        rename = "r",
+        default,
+        deserialize_with = "crate::serde::decimal_opt_lenient"
+    )]
     pub funding_rate: Option<Decimal>,
     /// Next funding time — only meaningful for perpetual contracts.
     #[serde(rename = "T")]

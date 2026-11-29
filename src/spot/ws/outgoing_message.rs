@@ -58,7 +58,7 @@ pub enum StreamName {
         symbol: String,
         interval: KlineInterval,
     },
-    /// `<symbol>@24hrMiniTicker`
+    /// `<symbol>@miniTicker` (events are tagged `24hrMiniTicker`)
     MiniTicker24 { symbol: String },
     /// "serverShutdown"
     ServerShutdownRaw,
@@ -90,7 +90,7 @@ impl Serialize for StreamName {
                 |speed| format!("{symbol}@depth@{speed}"),
             ),
             Self::Kline { symbol, interval } => format!("{symbol}@kline_{interval}"),
-            Self::MiniTicker24 { symbol } => format!("{symbol}@24hrMiniTicker"),
+            Self::MiniTicker24 { symbol } => format!("{symbol}@miniTicker"),
             Self::ServerShutdownRaw => String::from("serverShutdown"),
             Self::ServerShutdownCombined => String::from("!serverShutdown"),
         };
@@ -112,7 +112,7 @@ impl<'de> Deserialize<'de> for StreamName {
                 "trade" => Ok(Self::Trade {
                     symbol: symbol.to_owned(),
                 }),
-                "24hrMiniTicker" => Ok(Self::MiniTicker24 {
+                "miniTicker" | "24hrMiniTicker" => Ok(Self::MiniTicker24 {
                     symbol: symbol.to_owned(),
                 }),
                 kind => {
@@ -350,7 +350,7 @@ mod tests {
                 StreamName::MiniTicker24 {
                     symbol: String::from("btcusdt"),
                 },
-                r#""btcusdt@24hrMiniTicker""#,
+                r#""btcusdt@miniTicker""#,
             ),
             (
                 StreamName::PartialBookDepth {
