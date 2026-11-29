@@ -42,6 +42,7 @@ pub enum StreamName {
     Trade { symbol: String },
     /// Top `<levels>` bids and asks, pushed every second. Valid `<levels>` are 5, 10, or 20.
     /// Stream Names: `<symbol>@depth<levels>` OR `<symbol>@depth<levels>@100ms`
+    /// (`@1000ms` is accepted too, see [`PartialBookDepthUpdateSpeed::Speed1000ms`]).
     PartialBookDepth {
         symbol: String,
         levels: PartialBookDepthLevels,
@@ -49,6 +50,7 @@ pub enum StreamName {
     },
     /// Order book price and quantity depth updates used to locally manage an order book.
     /// Stream Names: `<symbol>@depth` OR `<symbol>@depth@100ms`
+    /// (`@1000ms` is accepted too, see [`DiffDepthUpdateSpeed::Speed1000ms`]).
     DiffDepth {
         symbol: String,
         update_speed: Option<DiffDepthUpdateSpeed>,
@@ -241,7 +243,9 @@ impl fmt::Display for PartialBookDepthLevels {
 pub enum PartialBookDepthUpdateSpeed {
     /// `@1000ms`: the default speed spelled out. The docs only list the
     /// name without a suffix, but the server accepts this one too (checked
-    /// 2026-11-29); `None` sends the documented form.
+    /// 2026-11-29); `None` sends the documented form. The two names are
+    /// separate subscriptions: `LIST_SUBSCRIPTIONS` echoes each as sent, and
+    /// the two `StreamName`s are not equal.
     #[serde(rename = "1000ms")]
     Speed1000ms,
     #[serde(rename = "100ms")]
@@ -263,7 +267,9 @@ impl fmt::Display for PartialBookDepthUpdateSpeed {
 pub enum DiffDepthUpdateSpeed {
     /// `@1000ms`: the default speed spelled out. The docs only list the
     /// name without a suffix, but the server accepts this one too (checked
-    /// 2026-11-29); `None` sends the documented form.
+    /// 2026-11-29); `None` sends the documented form. The two names are
+    /// separate subscriptions: `LIST_SUBSCRIPTIONS` echoes each as sent, and
+    /// the two `StreamName`s are not equal.
     #[serde(rename = "1000ms")]
     Speed1000ms,
     #[serde(rename = "100ms")]
@@ -315,6 +321,31 @@ mod tests {
     use crate::serde::{deserialize_json, serialize_json};
 
     use super::*;
+
+    #[test]
+    fn depth_1000ms_round_trips_and_differs_from_the_default() {
+        let explicit = StreamName::DiffDepth {
+            symbol: String::from("btcusdt"),
+            update_speed: Some(DiffDepthUpdateSpeed::Speed1000ms),
+        };
+        let partial = StreamName::PartialBookDepth {
+            symbol: String::from("btcusdt"),
+            levels: PartialBookDepthLevels::Level5,
+            update_speed: Some(PartialBookDepthUpdateSpeed::Speed1000ms),
+        };
+        for (stream, text) in [
+            (&explicit, r#""btcusdt@depth@1000ms""#),
+            (&partial, r#""btcusdt@depth5@1000ms""#),
+        ] {
+            assert_eq!(serialize_json(stream).unwrap(), text);
+            assert_eq!(&deserialize_json::<StreamName>(text).unwrap(), stream);
+        }
+        let default = StreamName::DiffDepth {
+            symbol: String::from("btcusdt"),
+            update_speed: None,
+        };
+        assert_ne!(explicit, default);
+    }
 
     #[test]
     fn stream_symbols_are_lowercased() {
