@@ -74,10 +74,13 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      # Every feature except `live`: the live conformance tests call the
+      # production API and run weekly in live-conformance.yml, so a change
+      # on Binance's side doesn't fail unrelated pull requests.
       - name: Unit and integration tests
-        run: cargo test --all-targets --all-features
+        run: cargo test --all-targets --features rustls-tls,native-tls
       - name: Doc tests
-        run: cargo test --doc --all-features
+        run: cargo test --doc --features rustls-tls,native-tls
 
   native-tls:
     name: native-tls
