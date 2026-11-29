@@ -8,7 +8,7 @@ use serde::Deserialize;
 use crate::{
     Timestamp,
     derivatives::usds_margined_futures::{
-        KlineInterval, OrderSide,
+        KlineInterval, OrderSide, OrderStatus, OrderType, TimeInForce,
         http::OrderLevel,
         ws::{MessageID, StreamName},
     },
@@ -186,6 +186,12 @@ pub struct ForceOrderMsg {
     pub event_time: Timestamp,
     #[serde(rename = "o")]
     pub order: ForceOrderEntry,
+    /// Pair (all-market stream).
+    #[serde(rename = "ps", default)]
+    pub pair: Option<String>,
+    /// Symbol type (all-market stream).
+    #[serde(rename = "st", default)]
+    pub symbol_type: Option<u8>,
 }
 
 #[derive(PartialEq, Deserialize, Debug)]
@@ -194,12 +200,20 @@ pub struct ForceOrderEntry {
     pub symbol: String,
     #[serde(rename = "S")]
     pub side: OrderSide,
+    #[serde(rename = "o", default)]
+    pub order_type: Option<OrderType>,
+    #[serde(rename = "f", default)]
+    pub time_in_force: Option<TimeInForce>,
     #[serde(rename = "p")]
     pub price: Decimal,
     #[serde(rename = "q")]
     pub orig_qty: Decimal,
     #[serde(rename = "ap")]
     pub avg_price: Decimal,
+    #[serde(rename = "X", default)]
+    pub status: Option<OrderStatus>,
+    #[serde(rename = "l", default)]
+    pub last_filled_qty: Option<Decimal>,
     #[serde(rename = "z")]
     pub executed_qty: Decimal,
     #[serde(rename = "T")]

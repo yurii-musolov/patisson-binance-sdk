@@ -228,7 +228,7 @@ pub struct GetKlineListParams {
     start_time: Option<Timestamp>,
     end_time: Option<Timestamp>,
     /// Default 500; Maximum 1500.
-    limit: Option<u64>,
+    pub(super) limit: Option<u64>,
 }
 
 impl GetKlineListParams {
@@ -394,26 +394,44 @@ impl NewOrderRequest {
         self.new_client_order_id = Some(value.into());
         self
     }
+    #[deprecated(
+        note = "conditional orders moved to the Algo Service: `/fapi/v1/order` no longer takes `stopPrice`; use `new_algo_order`"
+    )]
     pub fn stop_price(mut self, value: Decimal) -> Self {
         self.stop_price = Some(value);
         self
     }
+    #[deprecated(
+        note = "conditional orders moved to the Algo Service: `/fapi/v1/order` no longer takes `closePosition`; use `new_algo_order`"
+    )]
     pub fn close_position(mut self, value: bool) -> Self {
         self.close_position = Some(value);
         self
     }
+    #[deprecated(
+        note = "conditional orders moved to the Algo Service: `/fapi/v1/order` no longer takes `activationPrice`; use `new_algo_order`"
+    )]
     pub fn activation_price(mut self, value: Decimal) -> Self {
         self.activation_price = Some(value);
         self
     }
+    #[deprecated(
+        note = "conditional orders moved to the Algo Service: `/fapi/v1/order` no longer takes `callbackRate`; use `new_algo_order`"
+    )]
     pub fn callback_rate(mut self, value: Decimal) -> Self {
         self.callback_rate = Some(value);
         self
     }
+    #[deprecated(
+        note = "conditional orders moved to the Algo Service: `/fapi/v1/order` no longer takes `workingType`; use `new_algo_order`"
+    )]
     pub fn working_type(mut self, value: WorkingType) -> Self {
         self.working_type = Some(value);
         self
     }
+    #[deprecated(
+        note = "conditional orders moved to the Algo Service: `/fapi/v1/order` no longer takes `priceProtect`; use `new_algo_order`"
+    )]
     pub fn price_protect(mut self, value: bool) -> Self {
         self.price_protect = Some(value);
         self
@@ -769,6 +787,10 @@ pub struct AccountTrade {
     pub position_side: PositionSide,
     pub buyer: bool,
     pub maker: bool,
+    #[serde(default)]
+    pub base_qty: Option<Decimal>,
+    #[serde(default)]
+    pub pair: Option<String>,
 }
 
 // ===== Trading (leverage / margin type / position mode) =====
@@ -777,7 +799,8 @@ pub struct AccountTrade {
 #[serde(rename_all = "camelCase")]
 pub struct ChangeInitialLeverageParams {
     symbol: String,
-    /// Target initial leverage: 1 to 125.
+    /// Target initial leverage, from 1 to a symbol-specific maximum (the
+    /// `initialLeverage` of bracket 1 in `GET /fapi/v1/leverageBracket`).
     leverage: u8,
     recv_window: Option<u64>,
 }
@@ -1101,8 +1124,8 @@ impl GetMarkPriceParams {
 }
 
 /// Mark price, index price and funding rate for a perpetual symbol.
-/// `estimated_settle_price` and `interest_rate` are only present near
-/// delivery for `CURRENT_QUARTER` / `NEXT_QUARTER` contracts.
+/// `estimated_settle_price` and `interest_rate` are optional in this SDK,
+/// though the specification's perpetual example carries both.
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MarkPrice {

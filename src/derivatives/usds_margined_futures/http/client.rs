@@ -28,7 +28,6 @@ use crate::{
 const COST_PING: Cost = Cost::weight(1);
 const COST_TIME: Cost = Cost::weight(1);
 const COST_EXCHANGE_INFO: Cost = Cost::weight(1);
-const COST_KLINES: Cost = Cost::weight(5);
 const COST_ACCOUNT: Cost = Cost::weight(5);
 /// New orders cost no IP weight, only order count.
 const COST_NEW_ORDER: Cost = Cost::weight_and_orders(0, 1);
@@ -46,20 +45,32 @@ const COST_GET_POSITION_MODE: Cost = Cost::weight(30);
 const COST_POSITION_INFORMATION: Cost = Cost::weight(5);
 const COST_ACCOUNT_BALANCE: Cost = Cost::weight(5);
 const COST_LISTEN_KEY: Cost = Cost::weight(1);
-const COST_TICKER_PRICE: Cost = Cost::weight(2);
+/// Single symbol (the only form this SDK sends).
+const COST_TICKER_PRICE: Cost = Cost::weight(1);
 const COST_TICKER_BOOK: Cost = Cost::weight(2);
 const COST_MARK_PRICE: Cost = Cost::weight(1);
 
 /// Depth-endpoint weight scales with the requested level count.
-/// Per /fapi/v1/depth docs: 5/10/20=2, 50=5, 100=10, 500=20, 1000=50.
+/// Per /fapi/v1/depth docs: 5/10/20/50=2, 100=5, 500=10, 1000=20.
 fn cost_depth(limit: Option<u64>) -> Cost {
     let limit = limit.unwrap_or(500);
     let weight = match limit {
-        0..=20 => 2,
-        21..=50 => 5,
-        51..=100 => 10,
-        101..=500 => 20,
-        _ => 50,
+        0..=50 => 2,
+        51..=100 => 5,
+        101..=500 => 10,
+        _ => 20,
+    };
+    Cost::weight(weight)
+}
+
+/// Klines weight by `limit` (default 500): [1,100) = 1, [100,500) = 2,
+/// [500,1000] = 5, above 1000 = 10.
+fn cost_klines(limit: Option<u64>) -> Cost {
+    let weight = match limit.unwrap_or(500) {
+        0..=99 => 1,
+        100..=499 => 2,
+        500..=1000 => 5,
+        _ => 10,
     };
     Cost::weight(weight)
 }
@@ -121,7 +132,8 @@ impl PublicClient {
         &self,
         params: GetKlineListParams,
     ) -> Result<Response<Vec<Kline>>, Error> {
-        send_query(&self.http, Method::GET, Path::KLines, &params, COST_KLINES).await
+        let cost = cost_klines(params.limit);
+        send_query(&self.http, Method::GET, Path::KLines, &params, cost).await
     }
 
     /// Latest price for a symbol.
@@ -515,7 +527,7 @@ impl PrivateClient {
 
     /// Extend a listenKey's lifetime by 60 minutes. Idempotent; safe to call
     /// on a schedule (recommended every 30 min).
-    pub async fn keepalive_listen_key(&self) -> Result<Response<EmptyResponse>, Error> {
+    pub async fn keepalive_listen_key(&self) -> Result<Response<ListenKey>, Error> {
         let req = self.http.request(Method::PUT, Path::ListenKey);
         decode(self.http.send_raw(req, COST_LISTEN_KEY).await)
     }
