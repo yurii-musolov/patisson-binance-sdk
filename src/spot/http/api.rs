@@ -126,6 +126,12 @@ pub struct SymbolInfo {
     pub amend_allowed: bool,
     /// Pegged orders (`pegPriceType`, ...) are supported.
     pub peg_instructions_allowed: Option<bool>,
+    /// `MARKET` orders accept `quoteNotionalLimit`. Absent in responses
+    /// from before Binance added the field.
+    pub market_quote_notional_limit_allowed: Option<bool>,
+    /// `LIMIT` orders accept `quoteNotionalLimit`. Absent in responses
+    /// from before Binance added the field.
+    pub limit_quote_notional_limit_allowed: Option<bool>,
     pub is_spot_trading_allowed: bool,
     pub is_margin_trading_allowed: bool,
     pub filters: Vec<Filter>,
@@ -1860,6 +1866,8 @@ mod tests {
                 quote_precision: Some(8),
                 opo_allowed: None,
                 peg_instructions_allowed: None,
+                market_quote_notional_limit_allowed: None,
+                limit_quote_notional_limit_allowed: None,
                 symbol: String::from("ETHBTC"),
                 status: SymbolStatus::Trading,
                 base_asset: String::from("ETH"),

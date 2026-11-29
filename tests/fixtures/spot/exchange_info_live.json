@@ -57,6 +57,8 @@
       "cancelReplaceAllowed": true,
       "amendAllowed": true,
       "pegInstructionsAllowed": true,
+      "marketQuoteNotionalLimitAllowed": false,
+      "limitQuoteNotionalLimitAllowed": false,
       "isSpotTradingAllowed": true,
       "isMarginTradingAllowed": true,
       "filters": [
