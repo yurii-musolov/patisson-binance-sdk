@@ -35,6 +35,13 @@ crate::serde::internally_tagged! {
         /// new key is created and a new connection opened.
         #[serde(rename = "listenKeyExpired")]
         ListenKeyExpired(ListenKeyExpiredEvent),
+        /// Order list update, sent alongside `executionReport` (same shape
+        /// as on spot).
+        #[serde(rename = "listStatus")]
+        ListStatus(crate::spot::ws_api::ListStatus),
+        /// An event type this SDK version doesn't model yet.
+        #[serde(other)]
+        Unknown,
     }
 }
 
@@ -210,6 +217,62 @@ pub struct ExecutionReportEvent {
     /// Prevented match id; only when the order expired due to STP.
     #[serde(rename = "v", default)]
     pub prevented_match_id: Option<i64>,
+    /// Ignore.
+    #[serde(rename = "I", default)]
+    pub ignore_i: Option<i64>,
+    /// Ignore.
+    #[serde(rename = "M", default)]
+    pub ignore_m: Option<bool>,
+
+    // Conditional fields (same as the spot `executionReport`).
+    /// Trailing stop orders.
+    #[serde(rename = "d", default)]
+    pub trailing_delta: Option<i64>,
+    /// `-1` until the trailing stop is active.
+    #[serde(rename = "D", default)]
+    pub trailing_time: Option<i64>,
+    #[serde(rename = "j", default)]
+    pub strategy_id: Option<i64>,
+    #[serde(rename = "J", default)]
+    pub strategy_type: Option<i64>,
+    #[serde(rename = "A", default)]
+    pub prevented_quantity: Option<Decimal>,
+    #[serde(rename = "B", default)]
+    pub last_prevented_quantity: Option<Decimal>,
+    #[serde(rename = "u", default)]
+    pub trade_group_id: Option<i64>,
+    #[serde(rename = "U", default)]
+    pub counter_order_id: Option<i64>,
+    #[serde(rename = "Cs", default)]
+    pub counter_symbol: Option<String>,
+    #[serde(rename = "pl", default)]
+    pub prevented_execution_qty: Option<Decimal>,
+    #[serde(rename = "pL", default)]
+    pub prevented_execution_price: Option<Decimal>,
+    #[serde(rename = "pY", default)]
+    pub prevented_execution_quote_qty: Option<Decimal>,
+    #[serde(rename = "b", default)]
+    pub match_type: Option<String>,
+    #[serde(rename = "a", default)]
+    pub allocation_id: Option<i64>,
+    #[serde(rename = "k", default)]
+    pub working_floor: Option<String>,
+    #[serde(rename = "uS", default)]
+    pub used_sor: Option<bool>,
+    #[serde(rename = "gP", default)]
+    pub peg_price_type: Option<crate::spot::PegPriceType>,
+    #[serde(rename = "gOT", default)]
+    pub peg_offset_type: Option<crate::spot::PegOffsetType>,
+    #[serde(rename = "gOV", default)]
+    pub peg_offset_value: Option<i64>,
+    #[serde(rename = "gp", default)]
+    pub pegged_price: Option<Decimal>,
+    #[serde(rename = "eR", default)]
+    pub expiry_reason: Option<crate::spot::ExpiryReason>,
+    #[serde(rename = "Qq", default)]
+    pub quote_notional_limit: Option<Decimal>,
+    #[serde(rename = "eV", default)]
+    pub effective_self_trade_prevention_mode: Option<STPMode>,
 }
 
 #[cfg(test)]
