@@ -208,7 +208,7 @@ pub struct GetKlineListParams {
     start_time: Option<Timestamp>,
     end_time: Option<Timestamp>,
     /// Default 500; Maximum 1500.
-    limit: Option<u64>,
+    pub(super) limit: Option<u64>,
 }
 
 impl GetKlineListParams {
@@ -432,6 +432,12 @@ pub struct PremiumIndex {
 
 // ===== Trading =====
 
+/// `POST /dapi/v1/order`.
+///
+/// After the CM migration the stop types (`STOP`, `STOP_MARKET`,
+/// `TAKE_PROFIT`, `TAKE_PROFIT_MARKET`, `TRAILING_STOP_MARKET`) are rejected
+/// with -4120 ([`crate::ErrorCode::STOP_ORDER_SWITCH_ALGO`]); Binance moves
+/// them to `/dapi/v1/algoOrder`, which this SDK doesn't implement yet.
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct NewOrderRequest {
@@ -454,8 +460,8 @@ pub struct NewOrderRequest {
     working_type: Option<WorkingType>,
     price_protect: Option<bool>,
     new_order_resp_type: Option<OrderResponseType>,
-    /// Max 60000.
     /// Price match mode (`OPPONENT`, `QUEUE_5`, ...); not with `price`.
+    /// `NONE` appears only in responses.
     price_match: Option<PriceMatch>,
     self_trade_prevention_mode: Option<STPMode>,
     recv_window: Option<u64>,
@@ -805,7 +811,7 @@ impl GetOpenOrdersParams {
 #[derive(Debug, Default, Serialize, PartialEq, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct GetAllOrdersParams {
-    symbol: Option<String>,
+    pub(super) symbol: Option<String>,
     pair: Option<String>,
     pub(super) order_id: Option<i64>,
     start_time: Option<Timestamp>,
@@ -853,7 +859,7 @@ impl GetAllOrdersParams {
 #[derive(Debug, Default, Serialize, PartialEq, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct GetAccountTradeListParams {
-    symbol: Option<String>,
+    pub(super) symbol: Option<String>,
     pair: Option<String>,
     order_id: Option<i64>,
     start_time: Option<Timestamp>,

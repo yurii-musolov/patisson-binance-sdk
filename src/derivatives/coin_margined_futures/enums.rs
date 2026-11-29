@@ -252,7 +252,7 @@ impl std::fmt::Display for KlineInterval {
     }
 }
 
-/// Order price match modes for USDⓈ-M Futures (`priceMatch` field).
+/// Order price match modes (`priceMatch` field).
 ///
 /// When set on a LIMIT order, Binance will compute the actual price from
 /// the current order book instead of taking the `price` field. Mutually

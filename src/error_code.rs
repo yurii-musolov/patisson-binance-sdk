@@ -148,8 +148,16 @@ impl ErrorCode {
     pub const REDUCE_ONLY_REJECT: Self = Self(-2022);
     /// Futures: price is not a multiple of the tick size.
     pub const PRICE_NOT_INCREASED_BY_TICK_SIZE: Self = Self(-4014);
+    /// Futures: the position mode can't change while there are open orders
+    /// (USD-M and COIN-M share it after the CM migration).
+    pub const POSITION_MODE_OPEN_ORDERS: Self = Self(-4067);
+    /// Futures: the position mode can't change while a position is open.
+    pub const POSITION_MODE_OPEN_POSITION: Self = Self(-4068);
     /// Futures: duplicate client order id.
     pub const DUPLICATED_CLIENT_ORDER_ID: Self = Self(-4116);
+    /// Futures: stop and take-profit orders must go through the Algo Order
+    /// endpoints.
+    pub const STOP_ORDER_SWITCH_ALGO: Self = Self(-4120);
     /// Futures: order notional below the symbol's minimum.
     pub const MIN_NOTIONAL: Self = Self(-4164);
     /// Futures: FOK order rejected (could not be filled at once).
