@@ -57,6 +57,8 @@ Building blocks you would otherwise write yourself:
   data stream (`Orders`, `AccountState` for spot, USD-M and COIN-M)
 - [Full history](#full-history) — `*_all` methods that walk every page
 - [Error handling](#error-handling) — `api_code`, `is_retryable`, `retry_after`
+- New response fields don't break parsing: a field Binance adds is ignored and
+  logged once with `tracing::warn!`, so you know an SDK update may expose it
 
 > **Scope:** every product module ships a representative slice of endpoints — enough
 > to use the SDK and copy the pattern for the rest of Binance's API. Coverage is not

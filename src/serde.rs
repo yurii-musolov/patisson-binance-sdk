@@ -1,17 +1,128 @@
-use serde::{Deserialize, Serialize};
+use std::{
+    collections::HashSet,
+    fmt::Write as _,
+    sync::{LazyLock, Mutex},
+};
 
+use serde::{Deserialize, Deserializer, Serialize};
+
+/// Parse a Binance payload as `T`.
+///
+/// Fields `T` doesn't model are ignored, so a field Binance adds doesn't
+/// break the SDK; each one is reported once per process with
+/// `tracing::warn!` (see [`report_unmodelled`]).
 pub fn deserialize_json<'de, T>(
     json: &'de str,
 ) -> Result<T, serde_path_to_error::Error<serde_json::Error>>
 where
     T: Deserialize<'de>,
 {
+    let mut unmodelled = Vec::new();
+    let result = deserialize_tracking(json, &mut unmodelled);
+    if result.is_ok() {
+        for field in &unmodelled {
+            report_unmodelled(std::any::type_name::<T>(), field);
+        }
+    }
+    result
+}
+
+/// Parse `json` as `T` and push the path of every field `T` ignores, with
+/// array indices collapsed (`symbols[].newField`).
+///
+/// Fields inside an internally tagged or untagged enum are not seen: serde
+/// buffers those before the variant is chosen.
+fn deserialize_tracking<'de, T>(
+    json: &'de str,
+    unmodelled: &mut Vec<String>,
+) -> Result<T, serde_path_to_error::Error<serde_json::Error>>
+where
+    T: Deserialize<'de>,
+{
     let deserializer = &mut serde_json::Deserializer::from_str(json);
+    let mut track = |path: serde_ignored::Path| {
+        let field = field_path(&path);
+        if !unmodelled.contains(&field) {
+            unmodelled.push(field);
+        }
+    };
+    let deserializer = serde_ignored::Deserializer::new(deserializer, &mut track);
 
     serde_path_to_error::deserialize(deserializer).inspect_err(|err| {
         #[cfg(debug_assertions)]
         tracing::debug!(?err, ?json);
     })
+}
+
+/// `symbols.0.newField` as `symbols[].newField`, so one new field in a list
+/// of 3000 symbols is one report.
+fn field_path(path: &serde_ignored::Path) -> String {
+    use serde_ignored::Path;
+
+    fn write(out: &mut String, path: &Path) {
+        match path {
+            Path::Root => {}
+            Path::Seq { parent, .. } => {
+                write(out, parent);
+                out.push_str("[]");
+            }
+            Path::Map { parent, key } => {
+                write(out, parent);
+                if !out.is_empty() {
+                    out.push('.');
+                }
+                let _ = write!(out, "{key}");
+            }
+            Path::Some { parent }
+            | Path::NewtypeStruct { parent }
+            | Path::NewtypeVariant { parent } => write(out, parent),
+        }
+    }
+
+    let mut out = String::new();
+    write(&mut out, path);
+    if out.is_empty() {
+        out.push('?');
+    }
+    out
+}
+
+/// At most this many distinct fields are remembered (and reported).
+const MAX_REPORTED: usize = 256;
+
+static REPORTED: LazyLock<Mutex<HashSet<(&'static str, String)>>> =
+    LazyLock::new(|| Mutex::new(HashSet::new()));
+
+/// Warn, once per `(type, field)` per process, that Binance sent a field
+/// this SDK version doesn't model. The value is dropped; nothing else
+/// changes, so the warning only says the SDK is behind the API and an
+/// update may expose the field.
+///
+/// Returns whether this call logged.
+fn report_unmodelled(type_name: &'static str, field: &str) -> bool {
+    let mut reported = REPORTED.lock().unwrap_or_else(|e| e.into_inner());
+    if reported.len() >= MAX_REPORTED || reported.contains(&(type_name, field.to_owned())) {
+        return false;
+    }
+    reported.insert((type_name, field.to_owned()));
+    drop(reported);
+    tracing::warn!(
+        r#type = type_name,
+        field,
+        "Binance sent a field this SDK version does not model; it is ignored"
+    );
+    true
+}
+
+/// For an `Option` field whose key must be present, even as `null`:
+/// `#[serde(deserialize_with = "crate::serde::present")]`. A missing key is
+/// an error instead of `None`.
+pub fn present<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::deserialize(deserializer)
 }
 
 #[inline]
@@ -175,6 +286,65 @@ mod tests {
     use crate::spot::ws::*;
 
     use super::*;
+
+    #[derive(Debug, Deserialize)]
+    #[allow(dead_code)]
+    struct Info {
+        symbols: Vec<Symbol>,
+        server: Option<Server>,
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[allow(dead_code)]
+    struct Symbol {
+        symbol: String,
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[allow(dead_code)]
+    struct Server {
+        time: u64,
+    }
+
+    #[test]
+    fn unmodelled_fields_are_collected_once_with_collapsed_indices() {
+        let json = r#"{
+            "symbols": [{"symbol": "A", "new": 1}, {"symbol": "B", "new": 2}],
+            "server": {"time": 1, "zone": "UTC"},
+            "top": true
+        }"#;
+        let mut unmodelled = Vec::new();
+        let info: Info = deserialize_tracking(json, &mut unmodelled).unwrap();
+        assert_eq!(info.symbols.len(), 2);
+        assert_eq!(unmodelled, ["symbols[].new", "server.zone", "top"]);
+    }
+
+    #[test]
+    fn modelled_payload_reports_nothing() {
+        let mut unmodelled = Vec::new();
+        let _: Info =
+            deserialize_tracking(r#"{"symbols":[{"symbol":"A"}]}"#, &mut unmodelled).unwrap();
+        assert!(unmodelled.is_empty());
+    }
+
+    #[test]
+    fn unmodelled_field_is_reported_once_per_type() {
+        assert!(report_unmodelled("serde::tests::A", "x"));
+        assert!(!report_unmodelled("serde::tests::A", "x"));
+        assert!(report_unmodelled("serde::tests::B", "x"));
+    }
+
+    #[test]
+    fn present_requires_the_key_but_accepts_null() {
+        #[derive(Debug, Deserialize)]
+        struct R {
+            #[serde(deserialize_with = "present")]
+            id: Option<u64>,
+        }
+        assert_eq!(deserialize_json::<R>(r#"{"id":1}"#).unwrap().id, Some(1));
+        assert_eq!(deserialize_json::<R>(r#"{"id":null}"#).unwrap().id, None);
+        assert!(deserialize_json::<R>(r#"{}"#).is_err());
+    }
 
     #[test]
     fn test_deserialize_filter_variants() {
