@@ -1057,6 +1057,42 @@ pub struct AccountBalance {
     pub update_time: Timestamp,
 }
 
+#[derive(Debug, Default, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GetSymbolConfigParams {
+    symbol: Option<String>,
+    recv_window: Option<u64>,
+}
+
+impl GetSymbolConfigParams {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn symbol(mut self, value: impl Into<String>) -> Self {
+        self.symbol = Some(value.into());
+        self
+    }
+    pub fn recv_window(mut self, value: u64) -> Self {
+        self.recv_window = Some(value);
+        self
+    }
+}
+
+/// Per-symbol account settings (`GET /fapi/v1/symbolConfig`). The v3
+/// position endpoints no longer report leverage; this is where it lives now.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SymbolConfig {
+    pub symbol: String,
+    pub margin_type: MarginType,
+    pub is_auto_add_margin: bool,
+    /// Current initial leverage.
+    pub leverage: u8,
+    /// Maximum notional position size at the current leverage.
+    pub max_notional_value: Decimal,
+}
+
 // ===== User data stream =====
 
 #[derive(Debug, Deserialize, PartialEq)]
