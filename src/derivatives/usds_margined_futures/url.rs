@@ -53,6 +53,7 @@ pub enum Path {
     AccountV2,
     AccountV3,
     BalanceV2,
+    SymbolConfig,
 
     // User data stream lifecycle
     ListenKey,
@@ -95,6 +96,7 @@ impl std::fmt::Display for Path {
             Self::AccountV2 => "/fapi/v2/account",
             Self::AccountV3 => "/fapi/v3/account",
             Self::BalanceV2 => "/fapi/v2/balance",
+            Self::SymbolConfig => "/fapi/v1/symbolConfig",
             Self::ListenKey => "/fapi/v1/listenKey",
             Self::WebSocketApi => "/ws-fapi/v1",
             Self::Stream => "/stream",

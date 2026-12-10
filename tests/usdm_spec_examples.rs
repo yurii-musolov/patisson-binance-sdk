@@ -4,12 +4,13 @@
 //! without error and without silently ignoring any field.
 //!
 //! `user_trades.json` and `keepalive_listen_key.json` are from commit
-//! 8e893c7 (2026-11-27).
+//! 8e893c7 (2026-11-27). `symbol_configuration.json` is the
+//! `symbol_configuration` example from commit 3b3f169 (2026-08-07).
 
 use binance::derivatives::usds_margined_futures::http::{
     AccountBalance, AccountInformation, AccountTrade, ActionResult, ExchangeInfo, ListenKey,
     MarkPrice, NewOrderResponse, Order, OrderBook, Position, PositionMode, ServerTime,
-    SymbolOrderBookTicker,
+    SymbolConfig, SymbolOrderBookTicker,
 };
 use serde::de::DeserializeOwned;
 
@@ -65,6 +66,17 @@ fn v3_account_and_position_risk_parse() {
     assert!(!account.positions.is_empty());
     let positions: Vec<Position> = parse("position_information.json");
     assert!(!positions.is_empty());
+}
+
+#[test]
+fn symbol_config_carries_the_leverage() {
+    use binance::derivatives::usds_margined_futures::MarginType;
+
+    let configs: Vec<SymbolConfig> = parse("symbol_configuration.json");
+    assert_eq!(configs.len(), 1);
+    assert_eq!(configs[0].symbol, "BTCUSDT");
+    assert_eq!(configs[0].margin_type, MarginType::Crossed);
+    assert_eq!(configs[0].leverage, 21);
 }
 
 #[test]

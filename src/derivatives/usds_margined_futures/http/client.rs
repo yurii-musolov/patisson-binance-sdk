@@ -12,11 +12,11 @@ use crate::{
             GetAccountBalanceParams, GetAccountInformationParams, GetAccountTradeListParams,
             GetAllAlgoOrdersParams, GetAllOrdersParams, GetCurrentPositionModeParams,
             GetKlineListParams, GetMarkPriceParams, GetOpenAlgoOrdersParams, GetOpenOrdersParams,
-            GetOrderBookParams, GetPositionInformationParams, GetSymbolOrderBookTickerParams,
-            GetSymbolPriceTickerParams, Kline, Leverage, ListenKey, MarkPrice, NewAlgoOrderRequest,
-            NewOrderRequest, NewOrderResponse, Order, OrderBook, Position, PositionMode,
-            PrivateConfig, PublicConfig, QueryOrderParams, Response, ServerTime,
-            SymbolOrderBookTicker, SymbolPriceTicker, TestConnectivity,
+            GetOrderBookParams, GetPositionInformationParams, GetSymbolConfigParams,
+            GetSymbolOrderBookTickerParams, GetSymbolPriceTickerParams, Kline, Leverage, ListenKey,
+            MarkPrice, NewAlgoOrderRequest, NewOrderRequest, NewOrderResponse, Order, OrderBook,
+            Position, PositionMode, PrivateConfig, PublicConfig, QueryOrderParams, Response,
+            ServerTime, SymbolConfig, SymbolOrderBookTicker, SymbolPriceTicker, TestConnectivity,
         },
     },
     http::{self, HttpClient, RawResponse, SendError},
@@ -44,6 +44,7 @@ const COST_CHANGE_POSITION_MODE: Cost = Cost::weight(1);
 const COST_GET_POSITION_MODE: Cost = Cost::weight(30);
 const COST_POSITION_INFORMATION: Cost = Cost::weight(5);
 const COST_ACCOUNT_BALANCE: Cost = Cost::weight(5);
+const COST_SYMBOL_CONFIG: Cost = Cost::weight(5);
 const COST_LISTEN_KEY: Cost = Cost::weight(1);
 /// Single symbol (the only form this SDK sends).
 const COST_TICKER_PRICE: Cost = Cost::weight(1);
@@ -516,6 +517,23 @@ impl PrivateClient {
             Path::BalanceV2,
             &params,
             COST_ACCOUNT_BALANCE,
+        )
+        .await
+    }
+
+    /// Symbol configuration: margin type, auto-add-margin and current
+    /// leverage. If `symbol` is omitted, returns every symbol.
+    pub async fn symbol_config(
+        &self,
+        params: GetSymbolConfigParams,
+    ) -> Result<Response<Vec<SymbolConfig>>, Error> {
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::GET,
+            Path::SymbolConfig,
+            &params,
+            COST_SYMBOL_CONFIG,
         )
         .await
     }
