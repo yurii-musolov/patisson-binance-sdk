@@ -92,6 +92,8 @@ pub enum StreamName {
         symbol: String,
         update_speed: Option<DepthUpdateSpeed>,
     },
+    /// `<symbol>@bookTicker`: best bid and ask, pushed in real time.
+    BookTicker { symbol: String },
     /// `<symbol>@forceOrder` — liquidation order
     ForceOrder { symbol: String },
     /// "!forceOrder@arr" — all-symbol liquidation
@@ -109,7 +111,7 @@ impl StreamName {
     /// streams of one segment, e.g. `wss://fstream.binance.com/market/stream`.
     pub fn path(&self) -> Path {
         match self {
-            Self::Depth { .. } => Path::Public,
+            Self::Depth { .. } | Self::BookTicker { .. } => Path::Public,
             Self::AggTrade { .. }
             | Self::Kline { .. }
             | Self::MarkPrice { .. }
@@ -145,6 +147,7 @@ impl Serialize for StreamName {
                 symbol,
                 update_speed,
             } => with_speed(format!("{}@depth", lower(symbol)), update_speed),
+            Self::BookTicker { symbol } => format!("{}@bookTicker", lower(symbol)),
             Self::ForceOrder { symbol } => format!("{}@forceOrder", lower(symbol)),
             Self::ForceOrderAll => String::from("!forceOrder@arr"),
         };
@@ -195,6 +198,7 @@ impl<'de> Deserialize<'de> for StreamName {
                 symbol,
                 update_speed: depth_speed(speed)?,
             }),
+            ("bookTicker", None) => Ok(Self::BookTicker { symbol }),
             ("forceOrder", None) => Ok(Self::ForceOrder { symbol }),
             (kind, None) => {
                 if let Some(("kline", params)) = kind.split_once('_') {
@@ -307,5 +311,21 @@ mod tests {
         ] {
             assert_eq!(stream.path(), Path::Market, "{stream:?}");
         }
+    }
+
+    #[test]
+    fn book_ticker_round_trips_on_the_public_path() {
+        let stream = StreamName::BookTicker {
+            symbol: String::from("BTCUSDT"),
+        };
+        let text = serde_json::to_string(&stream).unwrap();
+        assert_eq!(text, r#""btcusdt@bookTicker""#);
+        assert_eq!(
+            serde_json::from_str::<StreamName>(&text).unwrap(),
+            StreamName::BookTicker {
+                symbol: String::from("btcusdt"),
+            }
+        );
+        assert_eq!(stream.path(), Path::Public);
     }
 }

@@ -72,6 +72,8 @@ crate::serde::internally_tagged! {
         ForceOrder(ForceOrderMsg),
         #[serde(rename = "depthUpdate")]
         DepthUpdate(DepthUpdateMsg),
+        #[serde(rename = "bookTicker")]
+        BookTicker(BookTickerMsg),
     }
 }
 
@@ -249,6 +251,41 @@ pub struct DepthUpdateMsg {
     /// Symbol type, added after the CM migration: `1` = USD-M, `2` = COIN-M.
     #[serde(rename = "st", default)]
     pub symbol_type: Option<u8>,
+}
+
+/// Best bid and ask of a symbol (`<symbol>@bookTicker`).
+#[derive(PartialEq, Deserialize, Debug)]
+pub struct BookTickerMsg {
+    /// Order book update id
+    #[serde(rename = "u")]
+    pub update_id: u64,
+    /// Event time
+    #[serde(rename = "E")]
+    pub event_time: Timestamp,
+    /// Transaction time
+    #[serde(rename = "T")]
+    pub transaction_time: Timestamp,
+    /// Symbol
+    #[serde(rename = "s")]
+    pub symbol: String,
+    /// Pair (sent since the CM migration)
+    #[serde(rename = "ps", default)]
+    pub pair: Option<String>,
+    /// Best bid price
+    #[serde(rename = "b")]
+    pub bid_price: Decimal,
+    /// Best bid quantity
+    #[serde(rename = "B")]
+    pub bid_qty: Decimal,
+    /// Best ask price
+    #[serde(rename = "a")]
+    pub ask_price: Decimal,
+    /// Best ask quantity
+    #[serde(rename = "A")]
+    pub ask_qty: Decimal,
+    /// Symbol type, 1 = USD-M, 2 = COIN-M (sent since the CM migration)
+    #[serde(rename = "st", default)]
+    pub symbol_type: Option<i32>,
 }
 
 #[cfg(test)]

@@ -62,6 +62,8 @@ pub enum StreamName {
     },
     /// `<symbol>@miniTicker` (events are tagged `24hrMiniTicker`)
     MiniTicker24 { symbol: String },
+    /// `<symbol>@bookTicker`: best bid and ask, pushed in real time.
+    BookTicker { symbol: String },
     /// "serverShutdown"
     ServerShutdownRaw,
     /// "!serverShutdown"
@@ -96,6 +98,7 @@ impl Serialize for StreamName {
                 format!("{}@kline_{interval}", symbol.to_lowercase())
             }
             Self::MiniTicker24 { symbol } => format!("{}@miniTicker", symbol.to_lowercase()),
+            Self::BookTicker { symbol } => format!("{}@bookTicker", symbol.to_lowercase()),
             Self::ServerShutdownRaw => String::from("serverShutdown"),
             Self::ServerShutdownCombined => String::from("!serverShutdown"),
         };
@@ -118,6 +121,9 @@ impl<'de> Deserialize<'de> for StreamName {
                     symbol: symbol.to_owned(),
                 }),
                 "miniTicker" | "24hrMiniTicker" => Ok(Self::MiniTicker24 {
+                    symbol: symbol.to_owned(),
+                }),
+                "bookTicker" => Ok(Self::BookTicker {
                     symbol: symbol.to_owned(),
                 }),
                 kind => {
@@ -413,6 +419,12 @@ mod tests {
                 r#""btcusdt@miniTicker""#,
             ),
             (
+                StreamName::BookTicker {
+                    symbol: String::from("btcusdt"),
+                },
+                r#""btcusdt@bookTicker""#,
+            ),
+            (
                 StreamName::PartialBookDepth {
                     symbol: String::from("btcusdt"),
                     levels: PartialBookDepthLevels::Level20,
@@ -477,6 +489,12 @@ mod tests {
             (
                 r#""btcusdt@24hrMiniTicker""#,
                 StreamName::MiniTicker24 {
+                    symbol: String::from("btcusdt"),
+                },
+            ),
+            (
+                r#""btcusdt@bookTicker""#,
+                StreamName::BookTicker {
                     symbol: String::from("btcusdt"),
                 },
             ),

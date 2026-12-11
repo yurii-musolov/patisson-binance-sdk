@@ -137,3 +137,17 @@ mod algo {
         assert_eq!(canceled.code, 200);
     }
 }
+
+#[test]
+fn book_ticker_stream_event_parses() {
+    use binance::derivatives::usds_margined_futures::ws::StreamMessage;
+
+    // From the binance-connector-rust 3b3f169 stream examples.
+    match parse::<StreamMessage>("ws_book_ticker.json") {
+        StreamMessage::BookTicker(ticker) => {
+            assert_eq!(ticker.symbol, "BNBUSDT");
+            assert_eq!(ticker.symbol_type, Some(1));
+        }
+        other => panic!("unexpected {other:?}"),
+    }
+}
