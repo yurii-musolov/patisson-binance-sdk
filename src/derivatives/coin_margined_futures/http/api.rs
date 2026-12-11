@@ -479,6 +479,14 @@ pub struct SymbolOrderBookTicker {
     pub ask_price: Decimal,
     pub ask_qty: Decimal,
     pub time: Timestamp,
+    /// Order book update id.
+    ///
+    /// An `Option` on purpose: the live API sends it on every response
+    /// (checked 2026-12-11), but Binance doesn't document it (it is in
+    /// neither the API specification nor the official connector's model),
+    /// and an undocumented field may disappear without notice. Required, its
+    /// removal would make the whole response unparseable. Whether to rely on
+    /// it being present is the caller's choice.
     #[serde(default)]
     pub last_update_id: Option<i64>,
 }
