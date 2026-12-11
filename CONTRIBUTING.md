@@ -36,13 +36,19 @@ cover the fast ones (`./.githooks/install.sh`).
 ## Releasing
 
 1. On a `release/vX.Y.Z` branch bump `version` in `Cargo.toml` and the pinned
-   version in `README.md`, commit `chore(release): vX.Y.Z`.
+   version in `README.md`, and turn `CHANGELOG.md`'s `[Unreleased]` section into
+   `## [X.Y.Z] - YYYY-MM-DD` (with a new empty `[Unreleased]` above it and the
+   compare links at the bottom). Commit `chore(release): vX.Y.Z`.
 2. Open a pull request to `main` and merge it once CI is green. Any merge
    method works.
 3. `.github/workflows/release.yml` sees an unpublished version on `main`,
    runs the tests, publishes to crates.io (Trusted Publishing, `release`
    environment) and creates the `vX.Y.Z` tag and GitHub Release on the merged
-   commit.
+   commit, with that version's `CHANGELOG.md` section as its notes.
+
+Pull requests that change the public API or behaviour add a line to
+`CHANGELOG.md`'s `[Unreleased]` section (and to "Breaking changes" when they
+are breaking).
 
 Do not create release tags by hand: the workflow tags the commit that actually
 landed on `main`, and refuses to release if `vX.Y.Z` already points elsewhere.
