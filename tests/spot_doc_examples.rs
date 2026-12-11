@@ -153,7 +153,7 @@ mod ws {
     use super::{fixture, parse};
     use binance::spot::ws::{
         AggTradeMsg, DepthUpdateMsg, IncomingMessage, KlineMsg, MiniTicker24Msg, ServerShutdownMsg,
-        StreamMessage, TradeMsg,
+        StreamMessage, StreamName, TradeMsg,
     };
     use serde::de::DeserializeOwned;
 
@@ -218,9 +218,37 @@ mod ws {
 
     #[test]
     fn unmodelled_event_is_a_parse_error_not_an_empty_response() {
-        // `bookTicker` is not modelled by the SDK.
-        let json = fixture("ws_book_ticker.json");
-        assert!(serde_json::from_str::<IncomingMessage>(&json).is_err());
+        // `avgPrice` is not modelled by the SDK.
+        let json = r#"{"e":"avgPrice","E":1693907033000,"s":"BTCUSDT","i":"5m","w":"25776.86","T":1693907032213}"#;
+        assert!(serde_json::from_str::<IncomingMessage>(json).is_err());
+    }
+
+    #[test]
+    fn book_ticker_parses_on_raw_and_combined_streams() {
+        match parse::<IncomingMessage>("ws_book_ticker.json") {
+            IncomingMessage::BookTicker(ticker) => {
+                assert_eq!(ticker.update_id, 400900217);
+                assert_eq!(ticker.symbol, "BNBUSDT");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+
+        let combined = format!(
+            r#"{{"stream":"bnbusdt@bookTicker","data":{}}}"#,
+            fixture("ws_book_ticker.json")
+        );
+        match serde_json::from_str::<IncomingMessage>(&combined).unwrap() {
+            IncomingMessage::CombinedBookTicker(message) => {
+                assert_eq!(
+                    message.stream,
+                    StreamName::BookTicker {
+                        symbol: "bnbusdt".to_string()
+                    }
+                );
+                assert_eq!(message.data.symbol, "BNBUSDT");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
     }
 
     #[test]

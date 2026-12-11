@@ -25,14 +25,21 @@ pub enum IncomingMessage {
     Stream(StreamMessage),
     /// Partial book depth (`<symbol>@depth<levels>`) on a raw stream.
     PartialBookDepth(PartialBookDepthMsg),
+    /// Best bid and ask (`<symbol>@bookTicker`) on a combined stream; like
+    /// partial book depth, its payload has no `e` field.
+    CombinedBookTicker(CombinedStreamMessage<BookTickerMsg>),
+    /// Best bid and ask (`<symbol>@bookTicker`) on a raw stream.
+    BookTicker(BookTickerMsg),
     Error(ErrorMessage),
     Response(ResponseMessage), // last.
 }
 crate::serde::untagged!(IncomingMessage {
     CombinedStream(CombinedStreamMessage<StreamMessage>) if "stream",
     CombinedPartialBookDepth(CombinedStreamMessage<PartialBookDepthMsg>) if "stream",
+    CombinedBookTicker(CombinedStreamMessage<BookTickerMsg>) if "stream",
     Stream(StreamMessage) if "e",
     PartialBookDepth(PartialBookDepthMsg) if "lastUpdateId",
+    BookTicker(BookTickerMsg) if "u",
     Error(ErrorMessage) if "error",
     Response(ResponseMessage),
 });
@@ -282,6 +289,29 @@ pub struct PartialBookDepthMsg {
     pub last_update_id: i64,
     pub bids: Vec<OrderLevel>,
     pub asks: Vec<OrderLevel>,
+}
+
+/// Best bid and ask of a symbol (`<symbol>@bookTicker`).
+#[derive(PartialEq, Deserialize, Debug)]
+pub struct BookTickerMsg {
+    /// Order book update id
+    #[serde(rename = "u")]
+    pub update_id: u64,
+    /// Symbol
+    #[serde(rename = "s")]
+    pub symbol: String,
+    /// Best bid price
+    #[serde(rename = "b")]
+    pub bid_price: Decimal,
+    /// Best bid quantity
+    #[serde(rename = "B")]
+    pub bid_qty: Decimal,
+    /// Best ask price
+    #[serde(rename = "a")]
+    pub ask_price: Decimal,
+    /// Best ask quantity
+    #[serde(rename = "A")]
+    pub ask_qty: Decimal,
 }
 
 #[derive(PartialEq, Deserialize, Debug)]
