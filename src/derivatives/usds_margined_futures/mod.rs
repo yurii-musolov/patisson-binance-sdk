@@ -6,6 +6,7 @@ mod url;
 
 /// REST clients and models.
 pub mod http;
+pub mod margin;
 /// WebSocket streams.
 pub mod ws;
 
