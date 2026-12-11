@@ -6,6 +6,12 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-11
+
+### Additions
+
+- **USD-M** `margin` module: `unrealized_pnl`, `initial_margin` and `available_balance_change`, to keep a position's PnL and the available balance current with the mark price between REST reads (#64).
+
 ### Documentation and tooling
 
 - `CHANGELOG.md` (from 0.1.11 on), published with the crate; GitHub Releases take their notes from
@@ -186,7 +192,8 @@ Models checked against the current Binance API documentation and specifications;
 
 No changelog was kept before 0.1.11; see the tags (`v0.1.1` … `v0.1.10`) and the git history.
 
-[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.16...HEAD
+[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.17...HEAD
+[0.1.17]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.15...v0.1.16
 [0.1.15]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.14...v0.1.15
 [0.1.14]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.13...v0.1.14
