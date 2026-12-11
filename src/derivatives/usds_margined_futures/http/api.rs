@@ -1153,6 +1153,88 @@ pub struct SymbolOrderBookTicker {
     pub ask_price: Decimal,
     pub ask_qty: Decimal,
     pub time: Timestamp,
+    /// Order book update id; sent by the live API, absent from the
+    /// specification's example.
+    #[serde(default)]
+    pub last_update_id: Option<i64>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GetTicker24hrParams {
+    symbol: String,
+}
+
+impl GetTicker24hrParams {
+    pub fn new(symbol: impl Into<String>) -> Self {
+        Self {
+            symbol: symbol.into(),
+        }
+    }
+}
+
+/// 24-hour rolling-window price change statistics of a symbol.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Ticker24hr {
+    pub symbol: String,
+    pub price_change: Decimal,
+    pub price_change_percent: Decimal,
+    pub weighted_avg_price: Decimal,
+    pub last_price: Decimal,
+    pub last_qty: Decimal,
+    pub open_price: Decimal,
+    pub high_price: Decimal,
+    pub low_price: Decimal,
+    /// Base asset volume.
+    pub volume: Decimal,
+    pub quote_volume: Decimal,
+    pub open_time: Timestamp,
+    pub close_time: Timestamp,
+    /// First trade id of the window.
+    pub first_id: i64,
+    /// Last trade id of the window.
+    pub last_id: i64,
+    /// Number of trades.
+    pub count: u64,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GetRecentTradesParams {
+    symbol: String,
+    limit: Option<u32>,
+}
+
+impl GetRecentTradesParams {
+    pub fn new(symbol: impl Into<String>) -> Self {
+        Self {
+            symbol: symbol.into(),
+            limit: None,
+        }
+    }
+
+    /// Default 500, at most 1000.
+    pub fn limit(mut self, value: u32) -> Self {
+        self.limit = Some(value);
+        self
+    }
+}
+
+/// A trade filled in the order book (no insurance fund or ADL trades).
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentTrade {
+    pub id: u64,
+    pub price: Decimal,
+    pub qty: Decimal,
+    pub quote_qty: Decimal,
+    pub time: Timestamp,
+    /// The buyer placed the resting order: the taker sold.
+    pub is_buyer_maker: bool,
+    /// A trade against a retail price improvement (RPI) order.
+    #[serde(rename = "isRPITrade", default)]
+    pub is_rpi_trade: bool,
 }
 
 #[derive(Debug, Serialize, PartialEq)]

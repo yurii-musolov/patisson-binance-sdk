@@ -12,11 +12,12 @@ use crate::{
             GetAccountBalanceParams, GetAccountInformationParams, GetAccountTradeListParams,
             GetAllAlgoOrdersParams, GetAllOrdersParams, GetCurrentPositionModeParams,
             GetKlineListParams, GetMarkPriceParams, GetOpenAlgoOrdersParams, GetOpenOrdersParams,
-            GetOrderBookParams, GetPositionInformationParams, GetSymbolConfigParams,
-            GetSymbolOrderBookTickerParams, GetSymbolPriceTickerParams, Kline, Leverage, ListenKey,
-            MarkPrice, NewAlgoOrderRequest, NewOrderRequest, NewOrderResponse, Order, OrderBook,
-            Position, PositionMode, PrivateConfig, PublicConfig, QueryOrderParams, Response,
-            ServerTime, SymbolConfig, SymbolOrderBookTicker, SymbolPriceTicker, TestConnectivity,
+            GetOrderBookParams, GetPositionInformationParams, GetRecentTradesParams,
+            GetSymbolConfigParams, GetSymbolOrderBookTickerParams, GetSymbolPriceTickerParams,
+            GetTicker24hrParams, Kline, Leverage, ListenKey, MarkPrice, NewAlgoOrderRequest,
+            NewOrderRequest, NewOrderResponse, Order, OrderBook, Position, PositionMode,
+            PrivateConfig, PublicConfig, QueryOrderParams, RecentTrade, Response, ServerTime,
+            SymbolConfig, SymbolOrderBookTicker, SymbolPriceTicker, TestConnectivity, Ticker24hr,
         },
     },
     http::{self, HttpClient, RawResponse, SendError},
@@ -50,6 +51,11 @@ const COST_LISTEN_KEY: Cost = Cost::weight(1);
 const COST_TICKER_PRICE: Cost = Cost::weight(1);
 const COST_TICKER_BOOK: Cost = Cost::weight(2);
 const COST_MARK_PRICE: Cost = Cost::weight(1);
+const COST_MARK_PRICE_ALL: Cost = Cost::weight(10);
+const COST_TICKER_BOOK_ALL: Cost = Cost::weight(5);
+const COST_TICKER_24HR: Cost = Cost::weight(1);
+const COST_TICKER_24HR_ALL: Cost = Cost::weight(40);
+const COST_RECENT_TRADES: Cost = Cost::weight(5);
 
 /// Depth-endpoint weight scales with the requested level count.
 /// Per /fapi/v1/depth docs: 5/10/20/50=2, 100=5, 500=10, 1000=20.
@@ -178,6 +184,56 @@ impl PublicClient {
             Path::PremiumIndex,
             &params,
             COST_MARK_PRICE,
+        )
+        .await
+    }
+
+    /// [`Self::mark_price`] for every symbol.
+    pub async fn mark_prices(&self) -> Result<Response<Vec<MarkPrice>>, Error> {
+        let req = self.http.request(Method::GET, Path::PremiumIndex);
+        decode(self.http.send_raw(req, COST_MARK_PRICE_ALL).await)
+    }
+
+    /// [`Self::symbol_order_book_ticker`] for every symbol.
+    pub async fn symbol_order_book_tickers(
+        &self,
+    ) -> Result<Response<Vec<SymbolOrderBookTicker>>, Error> {
+        let req = self.http.request(Method::GET, Path::TickerBookTicker);
+        decode(self.http.send_raw(req, COST_TICKER_BOOK_ALL).await)
+    }
+
+    /// 24-hour rolling-window price change statistics of a symbol.
+    pub async fn ticker_24hr(
+        &self,
+        params: GetTicker24hrParams,
+    ) -> Result<Response<Ticker24hr>, Error> {
+        send_query(
+            &self.http,
+            Method::GET,
+            Path::Ticker24hr,
+            &params,
+            COST_TICKER_24HR,
+        )
+        .await
+    }
+
+    /// [`Self::ticker_24hr`] for every symbol (weight 40).
+    pub async fn tickers_24hr(&self) -> Result<Response<Vec<Ticker24hr>>, Error> {
+        let req = self.http.request(Method::GET, Path::Ticker24hr);
+        decode(self.http.send_raw(req, COST_TICKER_24HR_ALL).await)
+    }
+
+    /// Recent trades filled in the order book, oldest first.
+    pub async fn recent_trades(
+        &self,
+        params: GetRecentTradesParams,
+    ) -> Result<Response<Vec<RecentTrade>>, Error> {
+        send_query(
+            &self.http,
+            Method::GET,
+            Path::Trades,
+            &params,
+            COST_RECENT_TRADES,
         )
         .await
     }

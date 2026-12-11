@@ -29,6 +29,8 @@ pub enum Path {
     KLines,
     TickerPrice,
     TickerBookTicker,
+    Ticker24hr,
+    Trades,
     PremiumIndex,
 
     // Trading
@@ -70,6 +72,8 @@ impl std::fmt::Display for Path {
             Self::KLines => "/dapi/v1/klines",
             Self::TickerPrice => "/dapi/v1/ticker/price",
             Self::TickerBookTicker => "/dapi/v1/ticker/bookTicker",
+            Self::Ticker24hr => "/dapi/v1/ticker/24hr",
+            Self::Trades => "/dapi/v1/trades",
             Self::PremiumIndex => "/dapi/v1/premiumIndex",
             Self::Order => "/dapi/v1/order",
             Self::OpenOrders => "/dapi/v1/openOrders",

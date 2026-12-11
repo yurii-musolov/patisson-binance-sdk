@@ -2,12 +2,14 @@
 //! shipped in the official `binance-connector-rust` (commit 5ff71b4,
 //! 2026-10-01), parsed with the SDK types. Each example must deserialize
 //! without error and without silently ignoring any field.
-//! `keepalive_listen_key.json` is from commit 8e893c7 (2026-11-27).
+//! `keepalive_listen_key.json` is from commit 8e893c7 (2026-11-27);
+//! `ticker_24hr.json` and `recent_trades.json` from commit 3b3f169 (2026-08-07).
 
 use binance::derivatives::coin_margined_futures::http::{
     AccountInformation, ActionResult, Balance, CancelOrderResponse, ChangeInitialLeverageResponse,
     CurrentPositionMode, ExchangeInfo, ListenKey, NewOrderResponse, Order, OrderBook,
-    PositionInformation, PremiumIndex, ServerTime, SymbolOrderBookTicker, SymbolPriceTicker, Trade,
+    PositionInformation, PremiumIndex, RecentTrade, ServerTime, SymbolOrderBookTicker,
+    SymbolPriceTicker, Ticker24hr, Trade,
 };
 use serde::de::DeserializeOwned;
 
@@ -32,6 +34,8 @@ fn parse_allowing<T: DeserializeOwned>(name: &str, allowed: fn(&str) -> bool) ->
 #[test]
 fn responses_match_the_specification() {
     parse::<ServerTime>("get_server_time.json");
+    parse::<Vec<Ticker24hr>>("ticker_24hr.json");
+    parse::<Vec<RecentTrade>>("recent_trades.json");
     // The specification example merges the fields of every filter into one
     // `PRICE_FILTER` object; real filters are checked against the live
     // fixture in `filter_conformance`.

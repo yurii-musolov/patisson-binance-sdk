@@ -337,6 +337,106 @@ pub struct SymbolPriceTicker {
 /// Either a `symbol`, a `pair` (all its contracts) or neither (all symbols).
 #[derive(Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct GetTicker24hrParams {
+    symbol: Option<String>,
+    pair: Option<String>,
+}
+
+impl GetTicker24hrParams {
+    /// One symbol, e.g. `BTCUSD_PERP`.
+    pub fn new(symbol: impl Into<String>) -> Self {
+        Self {
+            symbol: Some(symbol.into()),
+            pair: None,
+        }
+    }
+
+    /// Every contract of a pair, e.g. `BTCUSD`.
+    pub fn for_pair(pair: impl Into<String>) -> Self {
+        Self {
+            symbol: None,
+            pair: Some(pair.into()),
+        }
+    }
+
+    /// Every symbol.
+    pub fn all() -> Self {
+        Self::default()
+    }
+
+    pub(crate) fn has_symbol(&self) -> bool {
+        self.symbol.is_some()
+    }
+}
+
+/// 24-hour rolling-window price change statistics of a symbol.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Ticker24hr {
+    pub symbol: String,
+    pub pair: String,
+    pub price_change: Decimal,
+    pub price_change_percent: Decimal,
+    pub weighted_avg_price: Decimal,
+    pub last_price: Decimal,
+    pub last_qty: Decimal,
+    pub open_price: Decimal,
+    pub high_price: Decimal,
+    pub low_price: Decimal,
+    /// Volume in contracts.
+    pub volume: Decimal,
+    /// Volume in the base asset.
+    pub base_volume: Decimal,
+    pub open_time: Timestamp,
+    pub close_time: Timestamp,
+    /// First trade id of the window.
+    pub first_id: i64,
+    /// Last trade id of the window.
+    pub last_id: i64,
+    /// Number of trades.
+    pub count: u64,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GetRecentTradesParams {
+    symbol: String,
+    limit: Option<u32>,
+}
+
+impl GetRecentTradesParams {
+    pub fn new(symbol: impl Into<String>) -> Self {
+        Self {
+            symbol: symbol.into(),
+            limit: None,
+        }
+    }
+
+    /// Default 500, at most 1000.
+    pub fn limit(mut self, value: u32) -> Self {
+        self.limit = Some(value);
+        self
+    }
+}
+
+/// A trade filled in the order book (no insurance fund or ADL trades).
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentTrade {
+    pub id: u64,
+    pub price: Decimal,
+    /// Quantity in contracts.
+    pub qty: Decimal,
+    /// Quantity in the base asset.
+    pub base_qty: Decimal,
+    pub time: Timestamp,
+    /// The buyer placed the resting order: the taker sold.
+    pub is_buyer_maker: bool,
+}
+
+/// Either a `symbol`, a `pair` (all its contracts) or neither (all symbols).
+#[derive(Debug, Default, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct GetSymbolOrderBookTickerParams {
     symbol: Option<String>,
     pair: Option<String>,

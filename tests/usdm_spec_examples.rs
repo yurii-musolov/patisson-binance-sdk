@@ -4,13 +4,15 @@
 //! without error and without silently ignoring any field.
 //!
 //! `user_trades.json` and `keepalive_listen_key.json` are from commit
-//! 8e893c7 (2026-11-27). `symbol_configuration.json` is the
-//! `symbol_configuration` example from commit 3b3f169 (2026-08-07).
+//! 8e893c7 (2026-11-27). `symbol_configuration.json`, `ticker_24hr.json` and
+//! `recent_trades.json` are examples from commit 3b3f169 (2026-08-07);
+//! `symbol_order_book_tickers.json` and `mark_prices.json` are the
+//! single-symbol examples in the array the all-symbols requests return.
 
 use binance::derivatives::usds_margined_futures::http::{
     AccountBalance, AccountInformation, AccountTrade, ActionResult, ExchangeInfo, ListenKey,
-    MarkPrice, NewOrderResponse, Order, OrderBook, Position, PositionMode, ServerTime,
-    SymbolConfig, SymbolOrderBookTicker,
+    MarkPrice, NewOrderResponse, Order, OrderBook, Position, PositionMode, RecentTrade, ServerTime,
+    SymbolConfig, SymbolOrderBookTicker, Ticker24hr,
 };
 use serde::de::DeserializeOwned;
 
@@ -45,6 +47,10 @@ fn responses_match_the_specification() {
     parse::<Vec<AccountTrade>>("user_trades.json");
     parse::<ListenKey>("keepalive_listen_key.json");
     parse::<SymbolOrderBookTicker>("symbol_order_book_ticker.json");
+    parse::<Vec<SymbolOrderBookTicker>>("symbol_order_book_tickers.json");
+    parse::<Vec<MarkPrice>>("mark_prices.json");
+    parse::<Ticker24hr>("ticker_24hr.json");
+    parse::<Vec<RecentTrade>>("recent_trades.json");
     parse::<MarkPrice>("mark_price.json");
     parse::<NewOrderResponse>("new_order.json");
     parse::<Order>("query_order.json");
