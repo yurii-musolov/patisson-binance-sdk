@@ -13,11 +13,12 @@ use crate::{
             GetAccountTradeListParams, GetAllAlgoOrdersParams, GetAllOrdersParams,
             GetBalanceParams, GetCurrentPositionModeParams, GetKlineListParams,
             GetOpenAlgoOrdersParams, GetOpenOrdersParams, GetOrderBookParams,
-            GetPositionInformationParams, GetPremiumIndexParams, GetSymbolOrderBookTickerParams,
-            GetSymbolPriceTickerParams, Kline, ListenKey, NewAlgoOrderRequest, NewOrderRequest,
-            NewOrderResponse, Order, OrderBook, PositionInformation, PremiumIndex, PrivateConfig,
-            PublicConfig, QueryOrderParams, Response, ServerTime, SymbolOrderBookTicker,
-            SymbolPriceTicker, TestConnectivity, Trade,
+            GetPositionInformationParams, GetPremiumIndexParams, GetRecentTradesParams,
+            GetSymbolOrderBookTickerParams, GetSymbolPriceTickerParams, GetTicker24hrParams, Kline,
+            ListenKey, NewAlgoOrderRequest, NewOrderRequest, NewOrderResponse, Order, OrderBook,
+            PositionInformation, PremiumIndex, PrivateConfig, PublicConfig, QueryOrderParams,
+            RecentTrade, Response, ServerTime, SymbolOrderBookTicker, SymbolPriceTicker,
+            TestConnectivity, Ticker24hr, Trade,
         },
     },
     http::{self, HttpClient, RawResponse, SendError},
@@ -52,6 +53,13 @@ fn cost_ticker(has_symbol: bool) -> Cost {
 fn cost_book_ticker(has_symbol: bool) -> Cost {
     Cost::weight(if has_symbol { 2 } else { 5 })
 }
+
+/// `/ticker/24hr`: 1 for one symbol, 40 otherwise.
+fn cost_ticker_24hr(has_symbol: bool) -> Cost {
+    Cost::weight(if has_symbol { 1 } else { 40 })
+}
+
+const COST_RECENT_TRADES: Cost = Cost::weight(5);
 
 /// `allOrders` and `userTrades`: 20 with `symbol`, 40 with `pair` (5 flat
 /// after the CM migration, per the specification).
@@ -175,6 +183,31 @@ impl PublicClient {
             Path::TickerBookTicker,
             &params,
             cost,
+        )
+        .await
+    }
+
+    /// 24-hour rolling-window price change statistics of a symbol, a pair's
+    /// contracts or every symbol.
+    pub async fn ticker_24hr(
+        &self,
+        params: GetTicker24hrParams,
+    ) -> Result<Response<Vec<Ticker24hr>>, Error> {
+        let cost = cost_ticker_24hr(params.has_symbol());
+        send_query(&self.http, Method::GET, Path::Ticker24hr, &params, cost).await
+    }
+
+    /// Recent trades filled in the order book, oldest first.
+    pub async fn recent_trades(
+        &self,
+        params: GetRecentTradesParams,
+    ) -> Result<Response<Vec<RecentTrade>>, Error> {
+        send_query(
+            &self.http,
+            Method::GET,
+            Path::Trades,
+            &params,
+            COST_RECENT_TRADES,
         )
         .await
     }
@@ -729,6 +762,31 @@ mod tests {
         assert_eq!(
             serialize_query(&GetSymbolPriceTickerParams::all()).unwrap(),
             ""
+        );
+    }
+
+    #[test]
+    fn ticker_24hr_params_and_weight() {
+        use crate::{
+            derivatives::coin_margined_futures::http::{
+                GetRecentTradesParams, GetTicker24hrParams,
+            },
+            serde::serialize_query,
+        };
+        let one = GetTicker24hrParams::new("BTCUSD_PERP");
+        assert_eq!(serialize_query(&one).unwrap(), "symbol=BTCUSD_PERP");
+        assert_eq!(cost_ticker_24hr(one.has_symbol()), Cost::weight(1));
+
+        let pair = GetTicker24hrParams::for_pair("BTCUSD");
+        assert_eq!(serialize_query(&pair).unwrap(), "pair=BTCUSD");
+        assert_eq!(cost_ticker_24hr(pair.has_symbol()), Cost::weight(40));
+
+        assert_eq!(serialize_query(&GetTicker24hrParams::all()).unwrap(), "");
+
+        let trades = GetRecentTradesParams::new("BTCUSD_PERP").limit(100);
+        assert_eq!(
+            serialize_query(&trades).unwrap(),
+            "symbol=BTCUSD_PERP&limit=100"
         );
     }
 }
