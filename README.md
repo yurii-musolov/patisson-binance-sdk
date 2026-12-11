@@ -18,7 +18,7 @@ Every version change must be treated as a breaking change, including minor and p
 Users are strongly advised to pin an exact version, for example:
 
 ```rs
-patisson-binance-sdk = "=0.1.15"
+patisson-binance-sdk = "=0.1.16"
 ```
 
 ### Maintenance Policy
@@ -68,7 +68,7 @@ Building blocks you would otherwise write yourself:
 
 ```toml
 [dependencies]
-patisson-binance-sdk = "=0.1.15"
+patisson-binance-sdk = "=0.1.16"
 ```
 
 > The package is `patisson-binance-sdk` (Cargo.toml); the library you import is `binance`:
