@@ -789,6 +789,68 @@ pub struct Order {
     pub good_till_date: Option<Timestamp>,
 }
 
+/// Modify a `LIMIT` order (`PUT /dapi/v1/order`): its price and quantity.
+/// The order keeps its id and queue position only if just the quantity
+/// shrinks; any other change requeues it. Name the order by
+/// [`order_id`](Self::order_id) or
+/// [`orig_client_order_id`](Self::orig_client_order_id).
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModifyOrderParams {
+    symbol: String,
+    order_id: Option<i64>,
+    orig_client_order_id: Option<String>,
+    side: OrderSide,
+    /// In contracts.
+    quantity: Decimal,
+    price: Option<Decimal>,
+    /// Computed price mode, instead of `price`.
+    price_match: Option<PriceMatch>,
+    recv_window: Option<u64>,
+}
+
+impl ModifyOrderParams {
+    /// `side` must be the order's own; `quantity` and `price` are its new
+    /// ones.
+    pub fn new(
+        symbol: impl Into<String>,
+        side: OrderSide,
+        quantity: Decimal,
+        price: Decimal,
+    ) -> Self {
+        Self {
+            symbol: symbol.into(),
+            order_id: None,
+            orig_client_order_id: None,
+            side,
+            quantity,
+            price: Some(price),
+            price_match: None,
+            recv_window: None,
+        }
+    }
+
+    pub fn order_id(mut self, value: i64) -> Self {
+        self.order_id = Some(value);
+        self
+    }
+    pub fn orig_client_order_id(mut self, value: impl Into<String>) -> Self {
+        self.orig_client_order_id = Some(value.into());
+        self
+    }
+    /// Prices the order by `value` instead of the price given to
+    /// [`new`](Self::new).
+    pub fn price_match(mut self, value: PriceMatch) -> Self {
+        self.price = None;
+        self.price_match = Some(value);
+        self
+    }
+    pub fn recv_window(mut self, value: u64) -> Self {
+        self.recv_window = Some(value);
+        self
+    }
+}
+
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CancelOrderParams {
@@ -1310,6 +1372,24 @@ mod tests {
     use crate::{derivatives::coin_margined_futures::PermissionSets, serde::deserialize_json};
 
     use super::*;
+
+    #[test]
+    fn modify_order_params_name_the_order_and_its_new_terms() {
+        let params = ModifyOrderParams::new("BTCUSD_PERP", OrderSide::BUY, dec!(2), dec!(60000.1))
+            .order_id(42);
+        assert_eq!(
+            crate::serde::serialize_query(&params).unwrap(),
+            "symbol=BTCUSD_PERP&orderId=42&side=BUY&quantity=2&price=60000.1"
+        );
+
+        let matched = ModifyOrderParams::new("BTCUSD_PERP", OrderSide::SELL, dec!(1), dec!(1))
+            .orig_client_order_id("mine")
+            .price_match(PriceMatch::Queue);
+        assert_eq!(
+            crate::serde::serialize_query(&matched).unwrap(),
+            "symbol=BTCUSD_PERP&origClientOrderId=mine&side=SELL&quantity=1&priceMatch=QUEUE"
+        );
+    }
 
     #[test]
     fn deserialize_exchange_info() {
