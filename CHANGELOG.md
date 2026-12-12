@@ -6,6 +6,11 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+### Additions
+
+- **COIN-M** `PrivateClient::modify_order` (`PUT /dapi/v1/order`): a `LIMIT` order's new price (or `priceMatch`) and quantity, by order id or client order id (`ModifyOrderParams`).
+- **COIN-M** `margin` module: `unrealized_pnl`, `initial_margin` and `available_balance_change` in the base coin, from a position's contracts and contract size, to keep its PnL and the available balance current with the mark price between REST reads.
+
 ## [0.1.18] - 2026-12-12
 
 ### Additions

@@ -15,10 +15,10 @@ use crate::{
             GetOpenAlgoOrdersParams, GetOpenOrdersParams, GetOrderBookParams,
             GetPositionInformationParams, GetPremiumIndexParams, GetRecentTradesParams,
             GetSymbolOrderBookTickerParams, GetSymbolPriceTickerParams, GetTicker24hrParams, Kline,
-            ListenKey, NewAlgoOrderRequest, NewOrderRequest, NewOrderResponse, Order, OrderBook,
-            PositionInformation, PremiumIndex, PrivateConfig, PublicConfig, QueryOrderParams,
-            RecentTrade, Response, ServerTime, SymbolOrderBookTicker, SymbolPriceTicker,
-            TestConnectivity, Ticker24hr, Trade,
+            ListenKey, ModifyOrderParams, NewAlgoOrderRequest, NewOrderRequest, NewOrderResponse,
+            Order, OrderBook, PositionInformation, PremiumIndex, PrivateConfig, PublicConfig,
+            QueryOrderParams, RecentTrade, Response, ServerTime, SymbolOrderBookTicker,
+            SymbolPriceTicker, TestConnectivity, Ticker24hr, Trade,
         },
     },
     http::{self, HttpClient, RawResponse, SendError},
@@ -35,6 +35,8 @@ const COST_ACCOUNT: Cost = Cost::weight(5);
 const COST_NEW_ORDER: Cost = Cost::weight_and_orders(0, 1);
 const COST_QUERY_ORDER: Cost = Cost::weight(1);
 const COST_CANCEL_ORDER: Cost = Cost::weight(1);
+/// Like new orders: no IP weight, one order count.
+const COST_MODIFY_ORDER: Cost = Cost::weight_and_orders(0, 1);
 const COST_CANCEL_ALL_OPEN_ORDERS: Cost = Cost::weight(1);
 const COST_POSITION_INFORMATION: Cost = Cost::weight(1);
 const COST_CHANGE_LEVERAGE: Cost = Cost::weight(1);
@@ -296,6 +298,20 @@ impl PrivateClient {
             Path::Order,
             &params,
             COST_QUERY_ORDER,
+        )
+        .await
+    }
+
+    /// Modify a `LIMIT` order's price and quantity (`PUT /dapi/v1/order`,
+    /// see [`ModifyOrderParams`]). Answers the order as modified.
+    pub async fn modify_order(&self, params: ModifyOrderParams) -> Result<Response<Order>, Error> {
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::PUT,
+            Path::Order,
+            &params,
+            COST_MODIFY_ORDER,
         )
         .await
     }
