@@ -6,6 +6,10 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+### Additions
+
+- **Spot** `PrivateClient::amend_order_keep_priority` (`PUT /api/v3/order/amend/keepPriority`): lower an open order's quantity, keeping its id and its place in the queue (`AmendOrderParams`, `AmendedOrderResponse`).
+
 ## [0.1.20] - 2026-12-12
 
 ### Additions

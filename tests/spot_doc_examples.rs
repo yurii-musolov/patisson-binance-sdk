@@ -12,11 +12,12 @@
 use binance::spot::{
     ExchangeFilter,
     http::{
-        AccountCommission, AccountInformation, AccountTrade, AggregateTrade, CanceledOrder,
-        CanceledOrderOrList, CurrentAveragePrice, ExchangeInfo, Filter, Kline, NewOrderResponse,
-        NewOrderResponseAck, NewOrderResponseFull, NewOrderResponseResult, Order, OrderBook,
-        OrderRateLimit, RecentTrade, ServerTime, SymbolOrderBookTickers, SymbolPriceTickers,
-        TestCommissionRates, TestConnectivity, TickerPriceChangeStatistic, TickerTradingDay,
+        AccountCommission, AccountInformation, AccountTrade, AggregateTrade, AmendedOrderResponse,
+        CanceledOrder, CanceledOrderOrList, CurrentAveragePrice, ExchangeInfo, Filter, Kline,
+        NewOrderResponse, NewOrderResponseAck, NewOrderResponseFull, NewOrderResponseResult, Order,
+        OrderBook, OrderRateLimit, RecentTrade, ServerTime, SymbolOrderBookTickers,
+        SymbolPriceTickers, TestCommissionRates, TestConnectivity, TickerPriceChangeStatistic,
+        TickerTradingDay,
     },
 };
 use serde::de::DeserializeOwned;
@@ -55,6 +56,7 @@ fn rest_responses_match_the_documentation() {
     parse::<SymbolOrderBookTickers>("ticker_book_0.json");
     parse::<SymbolOrderBookTickers>("ticker_book_1.json");
     parse::<CanceledOrder>("cancel_order.json");
+    parse::<AmendedOrderResponse>("amend_keep_priority.json");
     parse::<Vec<CanceledOrderOrList>>("cancel_open_orders.json");
     parse::<AccountInformation>("account.json");
     parse::<Order>("query_order.json");

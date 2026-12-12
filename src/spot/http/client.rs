@@ -7,9 +7,9 @@ use crate::{
     spot::{
         ApiError, Error, HEADER_X_MBX_APIKEY, Path,
         http::{
-            AccountCommission, AccountInformation, AccountTrade, AggregateTrade,
-            CancelOpenOrdersParams, CancelOrderParams, CanceledOrder, CanceledOrderOrList,
-            CurrentAveragePrice, ExchangeInfo, GetAccountCommissionParams,
+            AccountCommission, AccountInformation, AccountTrade, AggregateTrade, AmendOrderParams,
+            AmendedOrderResponse, CancelOpenOrdersParams, CancelOrderParams, CanceledOrder,
+            CanceledOrderOrList, CurrentAveragePrice, ExchangeInfo, GetAccountCommissionParams,
             GetAccountInformationParams, GetAccountTradeListParams, GetAggregateTradesParams,
             GetAllOrdersParams, GetCurrentAveragePriceParams, GetExchangeInfoParams,
             GetKlineListParams, GetOlderTradesParams, GetOpenOrdersParams, GetOrderBookParams,
@@ -37,6 +37,8 @@ const COST_ACCOUNT: Cost = Cost::weight(20);
 const COST_QUERY_ORDER: Cost = Cost::weight(4);
 const COST_NEW_ORDER: Cost = Cost::weight_and_orders(1, 1);
 const COST_CANCEL_ORDER: Cost = Cost::weight(1);
+/// IP weight 4; it adds no order to the order counts.
+const COST_AMEND_ORDER: Cost = Cost::weight(4);
 const COST_CANCEL_OPEN_ORDERS: Cost = Cost::weight(1);
 const COST_OPEN_ORDERS_SYMBOL: Cost = Cost::weight(6);
 const COST_OPEN_ORDERS_ALL: Cost = Cost::weight(80);
@@ -386,6 +388,23 @@ impl PrivateClient {
             Path::OrderTest,
             &params,
             cost_test_order(params.computes_commission_rates()),
+        )
+        .await
+    }
+
+    /// Lower an open order's quantity, keeping its place in the queue
+    /// (`PUT /api/v3/order/amend/keepPriority`, see [`AmendOrderParams`]).
+    pub async fn amend_order_keep_priority(
+        &self,
+        params: AmendOrderParams,
+    ) -> Result<Response<AmendedOrderResponse>, Error> {
+        send_signed(
+            &self.http,
+            &self.api_secret,
+            Method::PUT,
+            Path::OrderAmendKeepPriority,
+            &params,
+            COST_AMEND_ORDER,
         )
         .await
     }
