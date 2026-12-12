@@ -1406,6 +1406,96 @@ pub struct Order {
     pub quote_notional_limit: Option<Decimal>,
 }
 
+/// Lower an open order's quantity, keeping its id and its place in the
+/// queue (`PUT /api/v3/order/amend/keepPriority`): the only change Binance
+/// allows on spot. `new_qty` must be above 0 and below the order's current
+/// quantity. Name the order by [`order_id`](Self::order_id) or
+/// [`orig_client_order_id`](Self::orig_client_order_id). The symbol must
+/// allow it (`amendAllowed` in the exchange information).
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AmendOrderParams {
+    symbol: String,
+    order_id: Option<i64>,
+    orig_client_order_id: Option<String>,
+    /// The order's client id after the amend; random if omitted (the
+    /// current one may be reused).
+    new_client_order_id: Option<String>,
+    new_qty: Decimal,
+    /// The value cannot be greater than 60000
+    recv_window: Option<Decimal>,
+}
+
+impl AmendOrderParams {
+    pub fn new(symbol: impl Into<String>, new_qty: Decimal) -> Self {
+        Self {
+            symbol: symbol.into(),
+            order_id: None,
+            orig_client_order_id: None,
+            new_client_order_id: None,
+            new_qty,
+            recv_window: None,
+        }
+    }
+
+    pub fn order_id(mut self, value: i64) -> Self {
+        self.order_id = Some(value);
+        self
+    }
+
+    pub fn orig_client_order_id(mut self, value: impl Into<String>) -> Self {
+        self.orig_client_order_id = Some(value.into());
+        self
+    }
+
+    pub fn new_client_order_id(mut self, value: impl Into<String>) -> Self {
+        self.new_client_order_id = Some(value.into());
+        self
+    }
+
+    /// Milliseconds, at most 60000; up to three decimals (microseconds),
+    /// e.g. `dec!(6000.346)`.
+    pub fn recv_window(mut self, value: impl Into<Decimal>) -> Self {
+        self.recv_window = Some(value.into().round_dp(3));
+        self
+    }
+}
+
+/// Response from `PUT /api/v3/order/amend/keepPriority`.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AmendedOrderResponse {
+    pub transact_time: Timestamp,
+    pub execution_id: i64,
+    pub amended_order: AmendedOrder,
+}
+
+/// The order as amended.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AmendedOrder {
+    pub symbol: String,
+    pub order_id: i64,
+    /// This field will always have a value of -1 if not an order list.
+    pub order_list_id: i64,
+    pub orig_client_order_id: String,
+    pub client_order_id: String,
+    pub price: Decimal,
+    /// The new quantity.
+    pub qty: Decimal,
+    pub executed_qty: Decimal,
+    pub prevented_qty: Decimal,
+    pub quote_order_qty: Decimal,
+    pub cumulative_quote_qty: Decimal,
+    pub status: OrderStatus,
+    pub time_in_force: TimeInForce,
+    #[serde(rename = "type")]
+    pub order_type: OrderType,
+    pub side: OrderSide,
+    pub working_time: Option<Timestamp>,
+    pub self_trade_prevention_mode: STPMode,
+}
+
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CancelOrderParams {
@@ -2665,6 +2755,22 @@ mod tests {
         assert_eq!(list.orders.len(), 2);
         assert_eq!(list.order_reports.len(), 2);
         assert_eq!(list.order_reports[0].order_type, OrderType::StopLossLimit);
+    }
+
+    #[test]
+    fn amend_order_params_name_the_order_and_its_new_quantity() {
+        let params = AmendOrderParams::new("BTCUSDT", dec!(5)).order_id(33);
+        assert_eq!(
+            crate::serde::serialize_query(&params).unwrap(),
+            "symbol=BTCUSDT&orderId=33&newQty=5"
+        );
+        let by_client_id = AmendOrderParams::new("BTCUSDT", dec!(0.5))
+            .orig_client_order_id("mine")
+            .new_client_order_id("mine");
+        assert_eq!(
+            crate::serde::serialize_query(&by_client_id).unwrap(),
+            "symbol=BTCUSDT&origClientOrderId=mine&newClientOrderId=mine&newQty=0.5"
+        );
     }
 
     #[test]
