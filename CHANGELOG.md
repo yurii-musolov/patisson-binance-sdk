@@ -6,13 +6,15 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-12
+
 ### Additions
 
-- **Spot** `PrivateClient::amend_order_keep_priority` (`PUT /api/v3/order/amend/keepPriority`): lower an open order's quantity, keeping its id and its place in the queue (`AmendOrderParams`, `AmendedOrderResponse`).
+- **Spot** `PrivateClient::amend_order_keep_priority` (`PUT /api/v3/order/amend/keepPriority`): lower an open order's quantity, keeping its id and its place in the queue (`AmendOrderParams`, `AmendedOrderResponse`) (#72).
 
 ### Breaking changes
 
-- **COIN-M** `http::SymbolInfo::contract_size` is a `Decimal` (was `i64`): what it multiplies (a quantity of contracts, a price) is one, as in `margin`.
+- **COIN-M** `http::SymbolInfo::contract_size` is a `Decimal` (was `i64`): what it multiplies (a quantity of contracts, a price) is one, as in `margin` (#72).
 
 ## [0.1.20] - 2026-12-12
 
@@ -219,7 +221,8 @@ Models checked against the current Binance API documentation and specifications;
 
 No changelog was kept before 0.1.11; see the tags (`v0.1.1` … `v0.1.10`) and the git history.
 
-[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.20...HEAD
+[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.21...HEAD
+[0.1.21]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.20...v0.1.21
 [0.1.20]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.19...v0.1.20
 [0.1.19]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.17...v0.1.18
