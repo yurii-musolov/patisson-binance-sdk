@@ -6,7 +6,6 @@ mod url;
 
 /// REST clients and models.
 pub mod http;
-/// Position arithmetic at a given mark price.
 pub mod margin;
 /// WebSocket streams.
 pub mod ws;
