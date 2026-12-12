@@ -10,6 +10,10 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 - **Spot** `PrivateClient::amend_order_keep_priority` (`PUT /api/v3/order/amend/keepPriority`): lower an open order's quantity, keeping its id and its place in the queue (`AmendOrderParams`, `AmendedOrderResponse`).
 
+### Breaking changes
+
+- **COIN-M** `http::SymbolInfo::contract_size` is a `Decimal` (was `i64`): what it multiplies (a quantity of contracts, a price) is one, as in `margin`.
+
 ## [0.1.20] - 2026-12-12
 
 ### Additions
