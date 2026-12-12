@@ -54,8 +54,10 @@ pub struct SymbolInfo {
     pub symbol: String,
     pub pair: String,
     pub contract_type: ContractType,
-    /// Contract size in base asset (e.g. 100 for BTCUSD perpetual).
-    pub contract_size: i64,
+    /// USD a contract is worth: 100 for BTC, 10 for other coins. A number
+    /// on the wire.
+    #[serde(deserialize_with = "crate::serde::decimal_from_number")]
+    pub contract_size: Decimal,
     pub delivery_date: Timestamp,
     pub onboard_date: Timestamp,
     pub contract_status: SymbolStatus,
@@ -1552,7 +1554,7 @@ mod tests {
             symbol: "BTCUSD_PERP".to_string(),
             pair: "BTCUSD".to_string(),
             contract_type: ContractType::Perpetual,
-            contract_size: 100,
+            contract_size: dec!(100),
             delivery_date: 4133404800000,
             onboard_date: 1597042800000,
             contract_status: SymbolStatus::Trading,
