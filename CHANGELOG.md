@@ -6,9 +6,11 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-12
+
 ### Additions
 
-- **USD-M** `PrivateClient::modify_order` (`PUT /fapi/v1/order`): a `LIMIT` order's new price (or `priceMatch`) and quantity, by order id or client order id (`ModifyOrderParams`).
+- **USD-M** `PrivateClient::modify_order` (`PUT /fapi/v1/order`): a `LIMIT` order's new price (or `priceMatch`) and quantity, by order id or client order id (`ModifyOrderParams`) (#66).
 
 ## [0.1.17] - 2026-12-11
 
@@ -196,7 +198,8 @@ Models checked against the current Binance API documentation and specifications;
 
 No changelog was kept before 0.1.11; see the tags (`v0.1.1` … `v0.1.10`) and the git history.
 
-[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.17...HEAD
+[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.18...HEAD
+[0.1.18]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.15...v0.1.16
 [0.1.15]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.14...v0.1.15
