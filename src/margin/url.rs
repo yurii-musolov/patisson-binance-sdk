@@ -18,6 +18,28 @@ pub const BASE_URL_API: &str = "https://api.binance.com";
 /// `listenKey` via REST, connect to `<BASE_URL_STREAM>/ws/<listenKey>`.
 pub const BASE_URL_STREAM: &str = "wss://stream.binance.com:9443";
 
+/// Host of the margin user data stream v2, for a `listenKey` of
+/// [`create_listen_key_v2`](crate::margin::http::PrivateClient::create_listen_key_v2):
+/// connect to [`user_data_stream_v2_url`]. It carries both cross and
+/// isolated margin account events (isolated ones since 2026-11-24), in the
+/// legacy stream's formats.
+pub const BASE_URL_STREAM_V2: &str = "wss://fstream.binance.com";
+
+/// The margin user data stream v2's URL for `listen_key`:
+/// `<BASE_URL_STREAM_V2>/private/ws/<listenKey>`.
+///
+/// ```
+/// use binance::margin::user_data_stream_v2_url;
+///
+/// assert_eq!(
+///     user_data_stream_v2_url("abc"),
+///     "wss://fstream.binance.com/private/ws/abc"
+/// );
+/// ```
+pub fn user_data_stream_v2_url(listen_key: &str) -> String {
+    format!("{BASE_URL_STREAM_V2}/private/ws/{listen_key}")
+}
+
 // Testnet
 pub const BASE_URL_TESTNET_API: &str = "https://testnet.binance.vision";
 pub const BASE_URL_TESTNET_STREAM: &str = "wss://stream.testnet.binance.vision:9443";
