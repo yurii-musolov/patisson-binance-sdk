@@ -6,9 +6,11 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-12
+
 ### Additions
 
-- **Margin** `BASE_URL_STREAM_V2` and `user_data_stream_v2_url`: where the margin user data stream v2 (`create_listen_key_v2`) is, `wss://fstream.binance.com/private/ws/<listenKey>`; it carries both cross and isolated margin events.
+- **Margin** `BASE_URL_STREAM_V2` and `user_data_stream_v2_url`: where the margin user data stream v2 (`create_listen_key_v2`) is, `wss://fstream.binance.com/private/ws/<listenKey>`; it carries both cross and isolated margin events (#70).
 
 ## [0.1.19] - 2026-12-12
 
@@ -209,7 +211,8 @@ Models checked against the current Binance API documentation and specifications;
 
 No changelog was kept before 0.1.11; see the tags (`v0.1.1` … `v0.1.10`) and the git history.
 
-[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.19...HEAD
+[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.20...HEAD
+[0.1.20]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.19...v0.1.20
 [0.1.19]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.16...v0.1.17
