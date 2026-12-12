@@ -6,6 +6,10 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+### Additions
+
+- **USD-M** `PrivateClient::modify_order` (`PUT /fapi/v1/order`): a `LIMIT` order's new price (or `priceMatch`) and quantity, by order id or client order id (`ModifyOrderParams`).
+
 ## [0.1.17] - 2026-12-11
 
 ### Additions
