@@ -6,6 +6,10 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+### Additions
+
+- **Margin** `BASE_URL_STREAM_V2` and `user_data_stream_v2_url`: where the margin user data stream v2 (`create_listen_key_v2`) is, `wss://fstream.binance.com/private/ws/<listenKey>`; it carries both cross and isolated margin events.
+
 ## [0.1.19] - 2026-12-12
 
 ### Additions

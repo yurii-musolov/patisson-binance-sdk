@@ -537,7 +537,9 @@ impl PrivateClient {
     }
 
     /// [`Self::create_listen_key`] on `/sapi/v2/margin/listen-key`: weighed
-    /// per IP (1) instead of per UID.
+    /// per IP (1) instead of per UID. Connect to
+    /// [`user_data_stream_v2_url`](crate::margin::user_data_stream_v2_url):
+    /// the v2 stream carries both cross and isolated margin events.
     pub async fn create_listen_key_v2(&self) -> Result<Response<ListenKey>, Error> {
         let req = self.http.request(Method::POST, Path::ListenKeyV2);
         decode(self.http.send_raw(req, COST_LISTEN_KEY_V2).await)
