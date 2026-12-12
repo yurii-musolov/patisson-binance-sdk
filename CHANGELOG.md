@@ -6,10 +6,12 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-12
+
 ### Additions
 
-- **COIN-M** `PrivateClient::modify_order` (`PUT /dapi/v1/order`): a `LIMIT` order's new price (or `priceMatch`) and quantity, by order id or client order id (`ModifyOrderParams`).
-- **COIN-M** `margin` module: `unrealized_pnl`, `initial_margin` and `available_balance_change` in the base coin, from a position's contracts and contract size, to keep its PnL and the available balance current with the mark price between REST reads.
+- **COIN-M** `PrivateClient::modify_order` (`PUT /dapi/v1/order`): a `LIMIT` order's new price (or `priceMatch`) and quantity, by order id or client order id (`ModifyOrderParams`) (#68).
+- **COIN-M** `margin` module: `unrealized_pnl`, `initial_margin` and `available_balance_change` in the base coin, from a position's contracts and contract size, to keep its PnL and the available balance current with the mark price between REST reads (#68).
 
 ## [0.1.18] - 2026-12-12
 
@@ -203,7 +205,8 @@ Models checked against the current Binance API documentation and specifications;
 
 No changelog was kept before 0.1.11; see the tags (`v0.1.1` … `v0.1.10`) and the git history.
 
-[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.18...HEAD
+[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.19...HEAD
+[0.1.19]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.15...v0.1.16
