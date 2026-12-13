@@ -94,6 +94,9 @@ pub enum StreamName {
     },
     /// `<symbol>@bookTicker`: best bid and ask, pushed in real time.
     BookTicker { symbol: String },
+    /// `<symbol>@miniTicker`: the last 24 hours' prices and volume (events
+    /// are tagged `24hrMiniTicker`).
+    MiniTicker { symbol: String },
     /// `<symbol>@forceOrder` — liquidation order
     ForceOrder { symbol: String },
     /// "!forceOrder@arr" — all-symbol liquidation
@@ -115,6 +118,7 @@ impl StreamName {
             Self::AggTrade { .. }
             | Self::Kline { .. }
             | Self::MarkPrice { .. }
+            | Self::MiniTicker { .. }
             | Self::ForceOrder { .. }
             | Self::ForceOrderAll => Path::Market,
         }
@@ -148,6 +152,7 @@ impl Serialize for StreamName {
                 update_speed,
             } => with_speed(format!("{}@depth", lower(symbol)), update_speed),
             Self::BookTicker { symbol } => format!("{}@bookTicker", lower(symbol)),
+            Self::MiniTicker { symbol } => format!("{}@miniTicker", lower(symbol)),
             Self::ForceOrder { symbol } => format!("{}@forceOrder", lower(symbol)),
             Self::ForceOrderAll => String::from("!forceOrder@arr"),
         };
@@ -199,6 +204,7 @@ impl<'de> Deserialize<'de> for StreamName {
                 update_speed: depth_speed(speed)?,
             }),
             ("bookTicker", None) => Ok(Self::BookTicker { symbol }),
+            ("miniTicker", None) => Ok(Self::MiniTicker { symbol }),
             ("forceOrder", None) => Ok(Self::ForceOrder { symbol }),
             (kind, None) => {
                 if let Some(("kline", params)) = kind.split_once('_') {

@@ -74,7 +74,35 @@ crate::serde::internally_tagged! {
         DepthUpdate(DepthUpdateMsg),
         #[serde(rename = "bookTicker")]
         BookTicker(BookTickerMsg),
+        #[serde(rename = "24hrMiniTicker")]
+        MiniTicker(MiniTickerMsg),
     }
+}
+
+/// A symbol's statistics over the last 24 hours (a rolling window, not the
+/// UTC day).
+#[derive(PartialEq, Deserialize, Debug)]
+pub struct MiniTickerMsg {
+    #[serde(rename = "E")]
+    pub event_time: Timestamp,
+    #[serde(rename = "s")]
+    pub symbol: String,
+    /// The price 24 hours ago.
+    #[serde(rename = "o")]
+    pub open_price: Decimal,
+    /// The last price.
+    #[serde(rename = "c")]
+    pub close_price: Decimal,
+    #[serde(rename = "h")]
+    pub high_price: Decimal,
+    #[serde(rename = "l")]
+    pub low_price: Decimal,
+    /// Traded in the window, in the base asset.
+    #[serde(rename = "v")]
+    pub volume: Decimal,
+    /// Traded in the window, in the quote asset.
+    #[serde(rename = "q")]
+    pub quote_volume: Decimal,
 }
 
 /// The Aggregate Trade stream pushes trade information aggregated for a single taker order.
@@ -307,5 +335,17 @@ mod tests {
     fn unmodelled_event_is_a_parse_error_not_an_empty_response() {
         let json = r#"{"e":"somethingNew","E":1,"s":"BTCUSDT"}"#;
         assert!(crate::serde::deserialize_json::<IncomingMessage>(json).is_err());
+    }
+
+    #[test]
+    fn a_mini_ticker_is_read() {
+        let json = r#"{"e":"24hrMiniTicker","E":1672515782136,"s":"BTCUSDT","c":"0.0025","o":"0.0010","h":"0.0026","l":"0.0009","v":"10000","q":"18"}"#;
+        match crate::serde::deserialize_json::<IncomingMessage>(json).unwrap() {
+            IncomingMessage::Stream(StreamMessage::MiniTicker(msg)) => {
+                assert_eq!(msg.close_price, "0.0025".parse().unwrap());
+                assert_eq!(msg.quote_volume, "18".parse().unwrap());
+            }
+            other => panic!("not a mini ticker: {other:?}"),
+        }
     }
 }

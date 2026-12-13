@@ -76,7 +76,38 @@ crate::serde::internally_tagged! {
         DepthUpdate(DepthUpdateMsg),
         #[serde(rename = "bookTicker")]
         BookTicker(BookTickerMsg),
+        #[serde(rename = "24hrMiniTicker")]
+        MiniTicker(MiniTickerMsg),
     }
+}
+
+/// A symbol's statistics over the last 24 hours (a rolling window, not the
+/// UTC day).
+#[derive(PartialEq, Deserialize, Debug)]
+pub struct MiniTickerMsg {
+    #[serde(rename = "E")]
+    pub event_time: Timestamp,
+    #[serde(rename = "s")]
+    pub symbol: String,
+    /// The symbol's pair (e.g. BTCUSD).
+    #[serde(rename = "ps")]
+    pub pair: String,
+    /// The price 24 hours ago.
+    #[serde(rename = "o")]
+    pub open_price: Decimal,
+    /// The last price.
+    #[serde(rename = "c")]
+    pub close_price: Decimal,
+    #[serde(rename = "h")]
+    pub high_price: Decimal,
+    #[serde(rename = "l")]
+    pub low_price: Decimal,
+    /// Traded in the window, in contracts.
+    #[serde(rename = "v")]
+    pub volume: Decimal,
+    /// Traded in the window, in the base asset.
+    #[serde(rename = "q")]
+    pub base_volume: Decimal,
 }
 
 #[derive(PartialEq, Deserialize, Debug)]
@@ -348,6 +379,19 @@ mod tests {
                 assert_eq!(msg.funding_rate, None)
             }
             other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_mini_ticker_is_read() {
+        let json = r#"{"e":"24hrMiniTicker","E":1523454000000,"s":"BTCUSD_PERP","ps":"BTCUSD","c":"9561.7","o":"9561.3","h":"9700","l":"9400","v":"197","q":"2.05"}"#;
+        match crate::serde::deserialize_json::<IncomingMessage>(json).unwrap() {
+            IncomingMessage::Stream(StreamMessage::MiniTicker(msg)) => {
+                assert_eq!(msg.pair, "BTCUSD");
+                assert_eq!(msg.close_price, "9561.7".parse().unwrap());
+                assert_eq!(msg.base_volume, "2.05".parse().unwrap());
+            }
+            other => panic!("not a mini ticker: {other:?}"),
         }
     }
 }
