@@ -6,6 +6,14 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+### Additions
+
+- **USDⓈ-M and COIN-M** market streams `StreamName::MiniTicker` (`<symbol>@miniTicker`, on USDⓈ-M's `/market` path) with `StreamMessage::MiniTicker(MiniTickerMsg)`: a symbol's last price, open, high, low and volumes over 24 hours.
+
+### Breaking changes
+
+- The futures `ws::StreamName` and `ws::StreamMessage` have a new variant, `MiniTicker`: a `match` over every variant needs it.
+
 ## [0.1.21] - 2026-12-12
 
 ### Additions
