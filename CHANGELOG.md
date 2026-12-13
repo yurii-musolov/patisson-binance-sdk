@@ -6,13 +6,15 @@ Pull request numbers refer to <https://github.com/yurii-musolov/patisson-binance
 
 ## [Unreleased]
 
+## [0.1.22] - 2026-12-13
+
 ### Additions
 
-- **USDⓈ-M and COIN-M** market streams `StreamName::MiniTicker` (`<symbol>@miniTicker`, on USDⓈ-M's `/market` path) with `StreamMessage::MiniTicker(MiniTickerMsg)`: a symbol's last price, open, high, low and volumes over 24 hours.
+- **USDⓈ-M and COIN-M** market streams `StreamName::MiniTicker` (`<symbol>@miniTicker`, on USDⓈ-M's `/market` path) with `StreamMessage::MiniTicker(MiniTickerMsg)`: a symbol's last price, open, high, low and volumes over 24 hours (#74).
 
 ### Breaking changes
 
-- The futures `ws::StreamName` and `ws::StreamMessage` have a new variant, `MiniTicker`: a `match` over every variant needs it.
+- The futures `ws::StreamName` and `ws::StreamMessage` have a new variant, `MiniTicker`: a `match` over every variant needs it (#74).
 
 ## [0.1.21] - 2026-12-12
 
@@ -229,7 +231,8 @@ Models checked against the current Binance API documentation and specifications;
 
 No changelog was kept before 0.1.11; see the tags (`v0.1.1` … `v0.1.10`) and the git history.
 
-[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.21...HEAD
+[Unreleased]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.22...HEAD
+[0.1.22]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.21...v0.1.22
 [0.1.21]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.20...v0.1.21
 [0.1.20]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.19...v0.1.20
 [0.1.19]: https://github.com/yurii-musolov/patisson-binance-sdk/compare/v0.1.18...v0.1.19
